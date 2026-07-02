@@ -1,0 +1,50 @@
+[
+  {
+    "timestamp": "2026-06-23 09:50:20",
+    "niveau": "SUCCESS",
+    "module": "projet",
+    "message": "Projet créé : testSchneider"
+  },
+  {
+    "timestamp": "2026-06-23 11:09:36",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : sdm"
+  },
+  {
+    "timestamp": "2026-06-23 11:10:04",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "1 slot(s) ajouté(s) à sdm"
+  },
+  {
+    "timestamp": "2026-06-23 11:10:33",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot 1 retiré de sdm"
+  },
+  {
+    "timestamp": "2026-06-23 11:18:06",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "1 slot(s) ajouté(s) à sdm"
+  },
+  {
+    "timestamp": "2026-06-23 11:18:25",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "3 slot(s) ajouté(s) à sdm"
+  },
+  {
+    "timestamp": "2026-06-23 11:19:09",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "5 slot(s) ajouté(s) à sdm"
+  },
+  {
+    "timestamp": "2026-06-23 11:19:51",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : Coffret1"
+  }
+]

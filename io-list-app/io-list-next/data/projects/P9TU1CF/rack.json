@@ -1,0 +1,114 @@
+{
+  "racks": [
+    {
+      "id": "2WDG83EX",
+      "numero": 0,
+      "nom": "sdm",
+      "type": "principal",
+      "description": "",
+      "armoire": "armoire SDM",
+      "automate_id": null,
+      "slots": [
+        {
+          "numero": 0,
+          "carte_id": "2AQFLOIA",
+          "occupe": true,
+          "verrouille": true,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        },
+        {
+          "numero": 1,
+          "carte_id": "O44EY0NO",
+          "occupe": true,
+          "verrouille": false,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        },
+        {
+          "numero": 2,
+          "carte_id": "MGU2S81A",
+          "occupe": true,
+          "verrouille": false,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        },
+        {
+          "numero": 3,
+          "carte_id": "MGU2S81A",
+          "occupe": true,
+          "verrouille": false,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        },
+        {
+          "numero": 4,
+          "carte_id": "MGU2S81A",
+          "occupe": true,
+          "verrouille": false,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        },
+        {
+          "numero": 5,
+          "carte_id": "2XR0729H",
+          "occupe": true,
+          "verrouille": false,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        },
+        {
+          "numero": 6,
+          "carte_id": "2XR0729H",
+          "occupe": true,
+          "verrouille": false,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        },
+        {
+          "numero": 7,
+          "carte_id": "2XR0729H",
+          "occupe": true,
+          "verrouille": false,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        },
+        {
+          "numero": 8,
+          "carte_id": "2XR0729H",
+          "occupe": true,
+          "verrouille": false,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        },
+        {
+          "numero": 9,
+          "carte_id": "2XR0729H",
+          "occupe": true,
+          "verrouille": false,
+          "virtuel": false,
+          "type_virtuel": null,
+          "nb_voies_virtuel": 0
+        }
+      ]
+    },
+    {
+      "id": "1QST7WR2",
+      "numero": 1,
+      "nom": "Coffret1",
+      "type": "extension",
+      "description": "",
+      "automate_id": "2WDG83EX",
+      "slots": []
+    }
+  ]
+}

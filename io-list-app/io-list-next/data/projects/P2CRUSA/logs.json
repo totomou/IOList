@@ -1,0 +1,422 @@
+[
+  {
+    "timestamp": "2026-06-03 20:41:03",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : toto"
+  },
+  {
+    "timestamp": "2026-06-03 20:42:03",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "1 slot(s) ajouté(s) à toto"
+  },
+  {
+    "timestamp": "2026-06-03 20:42:38",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "5 slot(s) ajouté(s) à super"
+  },
+  {
+    "timestamp": "2026-06-03 21:02:25",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "15 slot(s) ajouté(s) à toto"
+  },
+  {
+    "timestamp": "2026-06-05 07:59:48",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot déplacé 7 → 3 dans super"
+  },
+  {
+    "timestamp": "2026-06-05 07:59:48",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot déplacé 3 → 7 dans super"
+  },
+  {
+    "timestamp": "2026-06-05 08:00:04",
+    "niveau": "SUCCESS",
+    "module": "es_list",
+    "message": "Signal ajouté : 07LSH01"
+  },
+  {
+    "timestamp": "2026-06-05 08:00:05",
+    "niveau": "WARNING",
+    "module": "es_list",
+    "message": "Signal supprimé : 24VT1C13"
+  },
+  {
+    "timestamp": "2026-06-05 08:13:15",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : PLC02 Test"
+  },
+  {
+    "timestamp": "2026-06-05 08:13:34",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : EXT-PLC02"
+  },
+  {
+    "timestamp": "2026-06-05 08:14:35",
+    "niveau": "WARNING",
+    "module": "rack",
+    "message": "Rack supprimé : PLC02 Test"
+  },
+  {
+    "timestamp": "2026-06-05 08:14:35",
+    "niveau": "WARNING",
+    "module": "rack",
+    "message": "Rack supprimé : EXT-PLC02"
+  },
+  {
+    "timestamp": "2026-06-05 08:25:01",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Armoire modifiée : toto"
+  },
+  {
+    "timestamp": "2026-06-05 08:27:13",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : API2"
+  },
+  {
+    "timestamp": "2026-06-05 08:36:42",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : PLC02"
+  },
+  {
+    "timestamp": "2026-06-05 08:37:26",
+    "niveau": "WARNING",
+    "module": "rack",
+    "message": "Rack supprimé : PLC02"
+  },
+  {
+    "timestamp": "2026-06-05 08:39:32",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : PLC3"
+  },
+  {
+    "timestamp": "2026-06-05 08:42:51",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : DELTEST"
+  },
+  {
+    "timestamp": "2026-06-05 08:42:51",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : EXT-DEL"
+  },
+  {
+    "timestamp": "2026-06-05 08:43:32",
+    "niveau": "WARNING",
+    "module": "rack",
+    "message": "Rack supprimé : DELTEST (+1 extension(s))"
+  },
+  {
+    "timestamp": "2026-06-05 08:48:05",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : doudouille"
+  },
+  {
+    "timestamp": "2026-06-05 10:23:25",
+    "niveau": "SUCCESS",
+    "module": "es_list",
+    "message": "Signal ajouté : TEST_ADDR"
+  },
+  {
+    "timestamp": "2026-06-05 10:23:33",
+    "niveau": "WARNING",
+    "module": "es_list",
+    "message": "Signal supprimé : SUKCYBCJ"
+  },
+  {
+    "timestamp": "2026-06-05 11:01:05",
+    "niveau": "SUCCESS",
+    "module": "es_list",
+    "message": "Signal ajouté : TAG_LOC"
+  },
+  {
+    "timestamp": "2026-06-05 11:01:11",
+    "niveau": "WARNING",
+    "module": "es_list",
+    "message": "Signal supprimé : H7DUO0WG"
+  },
+  {
+    "timestamp": "2026-06-05 11:24:33",
+    "niveau": "SUCCESS",
+    "module": "es_list",
+    "message": "Import liste E/S : 516 signaux (ajout)"
+  },
+  {
+    "timestamp": "2026-06-05 11:25:15",
+    "niveau": "WARNING",
+    "module": "es_list",
+    "message": "Liste E/S vidée"
+  },
+  {
+    "timestamp": "2026-06-05 11:28:08",
+    "niveau": "SUCCESS",
+    "module": "es_list",
+    "message": "Import liste E/S : 516 signaux (ajout)"
+  },
+  {
+    "timestamp": "2026-06-05 11:56:24",
+    "niveau": "SUCCESS",
+    "module": "es_list",
+    "message": "Import liste E/S : 516 signaux (ajout)"
+  },
+  {
+    "timestamp": "2026-06-05 11:58:20",
+    "niveau": "SUCCESS",
+    "module": "es_list",
+    "message": "Import liste E/S : 516 signaux (remplacement)"
+  },
+  {
+    "timestamp": "2026-06-05 12:22:54",
+    "niveau": "SUCCESS",
+    "module": "es_list",
+    "message": "Import liste E/S : 2 signaux (ajout)"
+  },
+  {
+    "timestamp": "2026-06-05 12:24:35",
+    "niveau": "WARNING",
+    "module": "es_list",
+    "message": "Signal supprimé : M9WNX3IT"
+  },
+  {
+    "timestamp": "2026-06-05 12:24:35",
+    "niveau": "WARNING",
+    "module": "es_list",
+    "message": "Signal supprimé : MESJJETS"
+  },
+  {
+    "timestamp": "2026-06-09 11:17:34",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot déplacé 18 → 16 dans super"
+  },
+  {
+    "timestamp": "2026-06-09 11:17:40",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot déplacé 15 → 10 dans super"
+  },
+  {
+    "timestamp": "2026-06-09 11:23:37",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot 0 modifié (super)"
+  },
+  {
+    "timestamp": "2026-06-09 11:24:13",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot 0 modifié (super)"
+  },
+  {
+    "timestamp": "2026-06-09 11:39:15",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot 0 modifié (super)"
+  },
+  {
+    "timestamp": "2026-06-09 11:40:30",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot 0 modifié (super)"
+  },
+  {
+    "timestamp": "2026-06-09 11:43:09",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot 0 modifié (super)"
+  },
+  {
+    "timestamp": "2026-06-09 11:43:48",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot 0 modifié (super)"
+  },
+  {
+    "timestamp": "2026-06-09 11:53:01",
+    "niveau": "WARNING",
+    "module": "projet",
+    "message": "Projet supprimé : PDJET4R"
+  },
+  {
+    "timestamp": "2026-06-09 12:00:30",
+    "niveau": "INFO",
+    "module": "projet",
+    "message": "Projet modifié : P2CRUSA"
+  },
+  {
+    "timestamp": "2026-06-09 12:00:37",
+    "niveau": "INFO",
+    "module": "projet",
+    "message": "Projet modifié : P2CRUSA"
+  },
+  {
+    "timestamp": "2026-06-10 11:53:35",
+    "niveau": "WARNING",
+    "module": "projet",
+    "message": "Projet supprimé : PHYRNFS"
+  },
+  {
+    "timestamp": "2026-06-10 11:53:35",
+    "niveau": "WARNING",
+    "module": "projet",
+    "message": "Projet supprimé : PZXQXCX"
+  },
+  {
+    "timestamp": "2026-06-15 13:09:18",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot déplacé 9 → 10 dans super"
+  },
+  {
+    "timestamp": "2026-06-15 13:13:59",
+    "niveau": "INFO",
+    "module": "rack",
+    "message": "Slot déplacé 9 → 14 dans super"
+  },
+  {
+    "timestamp": "2026-06-18 14:34:02",
+    "niveau": "SUCCESS",
+    "module": "catalogue",
+    "message": "Import bulk : 185 cartes"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBPDT3100K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBDDI3725KC"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBCPS2111K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBACI0320K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBDDI3425K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBAVO1255K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBACO1225K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBACI1400K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBDDI3725KS"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBAVO1250K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBACO1225"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBACI1225K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBACO0220K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBAVO0200K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBAVI1400K"
+  },
+  {
+    "timestamp": "2026-06-18 14:44:42",
+    "niveau": "INFO",
+    "module": "catalogue",
+    "message": "Carte modifiée : STBAVI1255K"
+  },
+  {
+    "timestamp": "2026-06-18 14:47:03",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : nul"
+  },
+  {
+    "timestamp": "2026-06-18 14:54:05",
+    "niveau": "SUCCESS",
+    "module": "catalogue",
+    "message": "Import bulk : 8 cartes"
+  },
+  {
+    "timestamp": "2026-06-18 14:58:16",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "1 slot(s) ajouté(s) à nul"
+  },
+  {
+    "timestamp": "2026-06-18 15:02:21",
+    "niveau": "SUCCESS",
+    "module": "rack",
+    "message": "Rack ajouté : M340 TEST"
+  },
+  {
+    "timestamp": "2026-06-18 15:04:12",
+    "niveau": "WARNING",
+    "module": "rack",
+    "message": "Rack supprimé : M340 TEST"
+  }
+]

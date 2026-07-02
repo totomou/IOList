@@ -1,0 +1,24 @@
+{
+  "activeId": "P9TU1CF",
+  "projects": [
+    {
+      "id": "P2CRUSA",
+      "name": "Projet par défaut",
+      "createdAt": "2026-06-09T11:50:43.981Z",
+      "archivedAt": null
+    },
+    {
+      "id": "P39QMOS",
+      "name": "toto",
+      "createdAt": "2026-06-09T12:00:55.940Z",
+      "archivedAt": null
+    },
+    {
+      "id": "P9TU1CF",
+      "name": "testSchneider",
+      "createdAt": "2026-06-23T09:50:20.811Z",
+      "archivedAt": null
+    }
+  ],
+  "archiveFolder": ""
+}

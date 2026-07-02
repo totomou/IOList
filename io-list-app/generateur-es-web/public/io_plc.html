@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>I/O PLC</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav>
+    <span class="title">⚙️ Générateur E/S</span>
+    <a href="/">Accueil</a>
+    <a href="/catalogue.html">🗂️ Catalogue</a>
+    <a href="/liste_es.html">📋 Liste E/S</a>
+    <a href="/io_plc.html" class="active">📟 I/O PLC</a>
+    <a href="/logs.html">📜 Logs</a>
+</nav>
+
+<div class="container-fluid">
+    <div class="io-layout">
+        <!-- Arborescence à gauche -->
+        <div class="tree-panel">
+            <div class="tree-header">
+                <h3>Structure Hardware</h3>
+                <button class="small success" id="btn-add-card">+ Carte</button>
+            </div>
+            <ul class="tree" id="tree"></ul>
+        </div>
+
+        <!-- Détail à droite -->
+        <div class="detail-panel" id="detail"></div>
+    </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/api.js"></script>
+<script>
+let racks = [], catalogue = [], signaux = [];
+let selectedRack = null, selectedSlot = null;
+let selectedView = null;  // 'cpu' pour bilan global, ou null
+let editingRows = {};
+
+async function load() {
+    [racks, catalogue, signaux] = await Promise.all([
+        API.getRacks(), API.getCatalogue(), API.getSignaux()
+    ]);
+    renderTree();
+    renderDetail();
+}
+
+// ─── Arborescence ──────────────────────────────────────────────────────────
+
+function renderTree() {
+    const tree = document.getElementById('tree');
+    if (racks.length === 0) {
+        tree.innerHTML = `<li style="padding:16px;color:#888;text-align:center">
+            Aucune armoire<br><br>
+            <button class="small success" onclick="showAddRack()">➕ Créer armoire</button>
+        </li>`;
+        return;
+    }
+
+    // PLC (rack principal)
+    const rackP = racks.find(r => r.type === 'principal');
+    const cpu0  = rackP?.slots[0] ? catalogue.find(c => c.id === rackP.slots[0].carte_id) : null;
+    const nomPlc = (cpu0 && extractCpuShort(cpu0.description)) || 'PLC01';
+    const selPlc = selectedView === 'cpu' ? 'selected' : '';
+
+    let html = `<li>
+        <div class="tree-node ${selPlc}" onclick="selectCpu()">
+            <span class="arrow open" id="arrow-plc" onclick="event.stopPropagation();togglePlcTree()">▶</span>
+            <span>🖥️</span>
+            <span class="label"><b>${nomPlc} : ${rackP?.nom || ''}</b></span>
+        </div>
+        <ul class="tree-children" id="plc-children">`;
+
+    racks.forEach(rack => {
+        html += renderRackTree(rack);
+    });
+
+    html += `</ul></li>`;
+    tree.innerHTML = html;
+}
+
+function renderRackTree(rack) {
+    const isOpen = true;
+    let html = `<li>
+        <div class="tree-node" onclick="toggleRackTree('${rack.id}')">
+            <span class="arrow ${isOpen ? 'open' : ''}" id="arrow-${rack.id}">▶</span>
+            <span>🟧</span>
+            <span class="label"><b>${rack.nom}</b></span>
+        </div>
+        <ul class="tree-children" id="children-${rack.id}">`;
+
+    rack.slots.forEach((slot, i) => {
+        const c = catalogue.find(x => x.id === slot.carte_id);
+        let tc, label, nbCh;
+        if (slot.virtuel) {
+            tc    = slot.type_virtuel;
+            nbCh  = slot.nb_voies_virtuel;
+            label = `${nbCh} Digital ${tc.includes('TOR_E') ? 'Inputs' : tc.includes('TOR_S') ? 'Outputs' : tc.includes('ANA_E') ? 'Analog In' : 'Analog Out'}`;
+            if (tc === 'ANA_E') label = `${nbCh} Analog Inputs`;
+            if (tc === 'ANA_S') label = `${nbCh} Analog Outputs`;
+            if (tc === 'TOR_E') label = `${nbCh} Digital Inputs`;
+            if (tc === 'TOR_S') label = `${nbCh} Digital Outputs`;
+        } else if (c) {
+            tc   = c.type;
+            nbCh = c.nb_voies;
+            label = extractCardShort(c.description) || c.reference;
+        } else {
+            tc = '?'; label = '—'; nbCh = 0;
+        }
+
+        const badge = TYPE_LABELS_COURT[tc] || tc.substring(0, 2);
+        const selected = selectedRack === rack.id && selectedSlot === i ? 'selected' : '';
+        const editable = TYPES_ES.includes(tc);
+        const verrouille = slot.verrouille;
+        const draggable = !verrouille;
+        const cls = `tree-node ${selected} ${draggable ? 'draggable' : 'locked'}`;
+
+        html += `<li>
+            <div class="${cls}"
+                 ${draggable ? `draggable="true"
+                    ondragstart="onDragStart(event, '${rack.id}', ${i})"
+                    ondragend="onDragEnd(event)"` : ''}
+                 ondragover="onDragOver(event, '${rack.id}', ${i})"
+                 ondragleave="onDragLeave(event)"
+                 ondrop="onDrop(event, '${rack.id}', ${i})"
+                 onclick="${editable ? `selectSlot('${rack.id}', ${i})` : `selectSlotInfo('${rack.id}', ${i})`}">
+                ${draggable ? '<span class="drag-handle" title="Glisser pour déplacer">⋮⋮</span>' : '<span style="width:14px;display:inline-block"></span>'}
+                <span class="badge ${tc}">${badge}</span>
+                <span class="label">${label}</span>
+                <span class="chan-count">${nbCh}ch</span>
+            </div>
+        </li>`;
+    });
+
+    html += `</ul></li>`;
+    return html;
+}
+
+function togglePlcTree() {
+    const ch = document.getElementById('plc-children');
+    const ar = document.getElementById('arrow-plc');
+    if (ch.style.display === 'none') {
+        ch.style.display = '';
+        ar.classList.add('open');
+    } else {
+        ch.style.display = 'none';
+        ar.classList.remove('open');
+    }
+}
+
+function toggleRackTree(rackId) {
+    const ch = document.getElementById(`children-${rackId}`);
+    const ar = document.getElementById(`arrow-${rackId}`);
+    if (ch.style.display === 'none') {
+        ch.style.display = '';
+        ar.classList.add('open');
+    } else {
+        ch.style.display = 'none';
+        ar.classList.remove('open');
+    }
+}
+
+function selectSlot(rackId, slotN) {
+    selectedView = null;
+    selectedRack = rackId;
+    selectedSlot = slotN;
+    editingRows = {};
+    renderTree();
+    renderDetail();
+}
+
+function selectCpu() {
+    selectedView = 'cpu';
+    selectedRack = null;
+    selectedSlot = null;
+    editingRows = {};
+    renderTree();
+    renderDetail();
+}
+
+function selectSlotInfo(rackId, slotN) {
+    // Sélection sans édition (cartes non E/S)
+    selectedView = null;
+    selectedRack = rackId;
+    selectedSlot = slotN;
+    editingRows = {};
+    renderTree();
+    renderDetail();
+}
+
+// ─── DRAG & DROP ───────────────────────────────────────────────────────────
+
+let dragSource = null;   // { rackId, slotN }
+
+function onDragStart(e, rackId, slotN) {
+    dragSource = { rackId, slotN };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', `${rackId}|${slotN}`);
+    e.currentTarget.classList.add('dragging');
+}
+
+function onDragEnd(e) {
+    e.currentTarget.classList.remove('dragging');
+    document.querySelectorAll('.drag-over-top, .drag-over-bottom').forEach(el => {
+        el.classList.remove('drag-over-top', 'drag-over-bottom');
+    });
+}
+
+function onDragOver(e, rackId, slotN) {
+    if (!dragSource || dragSource.rackId !== rackId) return;
+    if (dragSource.slotN === slotN) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+
+    const target = e.currentTarget;
+    const rect = target.getBoundingClientRect();
+    const mid = rect.top + rect.height / 2;
+
+    document.querySelectorAll('.drag-over-top, .drag-over-bottom').forEach(el => {
+        if (el !== target) el.classList.remove('drag-over-top', 'drag-over-bottom');
+    });
+
+    if (e.clientY < mid) {
+        target.classList.add('drag-over-top');
+        target.classList.remove('drag-over-bottom');
+    } else {
+        target.classList.add('drag-over-bottom');
+        target.classList.remove('drag-over-top');
+    }
+}
+
+function onDragLeave(e) {
+    e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
+}
+
+async function onDrop(e, rackId, slotN) {
+    e.preventDefault();
+    if (!dragSource || dragSource.rackId !== rackId) {
+        toast('Impossible de déplacer entre armoires différentes', 'error');
+        return;
+    }
+    if (dragSource.slotN === slotN) return;
+
+    const target = e.currentTarget;
+    const rect = target.getBoundingClientRect();
+    const mid = rect.top + rect.height / 2;
+    let to = slotN;
+
+    // Si déposé sur la moitié basse → après ce slot
+    if (e.clientY >= mid) to = slotN + 1;
+
+    // Si la source est avant la cible, on décale (car le splice ré-aligne)
+    if (dragSource.slotN < to) to -= 1;
+
+    // Protection slot 0 verrouillé
+    if (to === 0) {
+        const rack = racks.find(r => r.id === rackId);
+        if (rack.slots[0]?.verrouille) {
+            toast('Impossible de placer avant le slot 0 (CPU)', 'error');
+            target.classList.remove('drag-over-top', 'drag-over-bottom');
+            return;
+        }
+    }
+
+    target.classList.remove('drag-over-top', 'drag-over-bottom');
+
+    try {
+        await API.moveSlot(rackId, dragSource.slotN, to);
+        toast(`Slot déplacé en position ${to}`, 'success');
+        // Mettre à jour la sélection si on déplace le slot sélectionné
+        if (selectedRack === rackId && selectedSlot === dragSource.slotN) {
+            selectedSlot = to;
+        }
+        dragSource = null;
+        load();
+    } catch (err) {
+        toast('Erreur lors du déplacement', 'error');
+    }
+}
+
+// ─── Panneau de détail ─────────────────────────────────────────────────────
+
+function renderDetail() {
+    const panel = document.getElementById('detail');
+
+    // Vue bilan global (clic sur CPU/PLC)
+    if (selectedView === 'cpu') {
+        return renderBilanGlobal(panel);
+    }
+
+    if (!selectedRack || selectedSlot === null) {
+        panel.innerHTML = `<div class="empty-state">
+            <div class="icon">📟</div>
+            <div>Sélectionnez une carte dans l'arborescence</div>
+            <div style="margin-top:16px;font-size:13px">
+                ou <a href="#" onclick="showAddRack();return false">créez une armoire</a>
+            </div>
+        </div>`;
+        return;
+    }
+
+    const rack = racks.find(r => r.id === selectedRack);
+    const slot = rack.slots[selectedSlot];
+    const c    = catalogue.find(x => x.id === slot.carte_id);
+    if (!c) { panel.innerHTML = '<p>Carte introuvable</p>'; return; }
+
+    const typeC    = slot.virtuel ? slot.type_virtuel : c.type;
+    const nbVoies  = slot.virtuel ? slot.nb_voies_virtuel : c.nb_voies;
+    const desc     = slot.virtuel
+        ? `E/S intégrées CPU — ${nbVoies}${TYPE_LABELS_COURT[typeC]}`
+        : extractCardShort(c.description) || c.description?.substring(0, 60);
+
+    const sigsS = signaux.filter(s => s.rack === rack.numero && s.slot === selectedSlot);
+    const used  = sigsS.filter(s => !s.reserve && s.tag).length;
+    const sparePct = nbVoies ? Math.round((nbVoies - used) / nbVoies * 100) : 0;
+
+    const titreModule = `Module ${selectedSlot}: ${desc}`;
+
+    let html = `
+        <div class="detail-title">${titreModule}</div>
+
+        <div class="detail-meta">
+            <div class="detail-meta-block">
+                <label>TYPE</label>
+                <span class="pill">${desc}</span>
+            </div>
+            <div class="detail-meta-block">
+                <label>RÉSEAU</label>
+                <div class="value">${c.famille || 'PROFINET'}</div>
+            </div>
+            <div class="detail-meta-block">
+                <label>RÉFÉRENCE</label>
+                <div class="value">${c.reference}</div>
+            </div>
+        </div>
+
+        <div class="detail-meta">
+            <div class="detail-meta-block">
+                <label>CANAUX</label>
+                <div class="value big">${nbVoies}</div>
+            </div>
+            <div class="detail-meta-block">
+                <label>UTILISÉS</label>
+                <div class="value big green">${used}</div>
+            </div>
+            <div class="detail-meta-block">
+                <label>RÉSERVE</label>
+                <div class="value big ${sparePct === 0 ? 'red' : 'green'}">${nbVoies - used} (${sparePct}%)</div>
+            </div>
+        </div>
+
+        <div class="channels-section">
+            <h4>CANAUX</h4>
+            <table class="channels-table">
+                <thead><tr>
+                    <th>Canal</th><th>Adresse</th><th>Item</th>
+                    <th>Description</th><th>Type</th>
+                </tr></thead>
+                <tbody>`;
+
+    for (let v = 0; v < nbVoies; v++) {
+        const sig = sigsS.find(s => s.voie === v);
+        const isEditing = editingRows[v];
+        const badge = TYPE_LABELS_COURT[typeC] || typeC.substring(0, 2);
+
+        if (isEditing) {
+            html += `<tr class="editing" data-voie="${v}">
+                <td>Ch.${v}</td>
+                <td><input class="i-adr" value="${sig?.adresse || ''}"></td>
+                <td><input class="i-tag" value="${sig?.tag || ''}" placeholder="Tag"></td>
+                <td><input class="i-desc" value="${sig?.description || ''}" placeholder="Description"></td>
+                <td><span class="badge ${typeC}">${badge}</span></td>
+            </tr>`;
+        } else {
+            const rowClass = sig?.tag ? '' : '';
+            html += `<tr data-voie="${v}" onclick="editRow(${v})" class="${rowClass}">
+                <td>Ch.${v}</td>
+                <td>${sig?.adresse || ''}</td>
+                <td>${sig?.tag || ''}</td>
+                <td>${sig?.description || ''}</td>
+                <td><span class="badge ${typeC}">${badge}</span></td>
+            </tr>`;
+        }
+    }
+
+    html += `</tbody></table>
+
+        <div class="actions-bar">
+            <button class="outline small" onclick="moveSlot(-1)">↑ Monter</button>
+            <button class="outline small" onclick="moveSlot(1)">↓ Descendre</button>
+            <button class="danger small" onclick="supprimerSlot()">🗑️ Supprimer</button>
+            ${Object.keys(editingRows).length > 0 ? `
+                <button class="success small" onclick="sauverEdits()" style="margin-left:auto">💾 Sauvegarder</button>
+                <button class="secondary small" onclick="cancelEdits()">Annuler</button>
+            ` : ''}
+        </div>
+    </div>`;
+
+    panel.innerHTML = html;
+}
+
+function editRow(voie) {
+    editingRows[voie] = true;
+    renderDetail();
+    // Focus sur le champ tag de la ligne éditée
+    setTimeout(() => {
+        const tr = document.querySelector(`tr[data-voie="${voie}"].editing`);
+        const inp = tr?.querySelector('.i-tag');
+        if (inp) inp.focus();
+    }, 50);
+}
+
+async function sauverEdits() {
+    const rack = racks.find(r => r.id === selectedRack);
+    const slot = rack.slots[selectedSlot];
+    const c    = catalogue.find(x => x.id === slot.carte_id);
+    const typeC = slot.virtuel ? slot.type_virtuel : c.type;
+    const sigsS = signaux.filter(s => s.rack === rack.numero && s.slot === selectedSlot);
+
+    for (const voieStr of Object.keys(editingRows)) {
+        const voie = parseInt(voieStr);
+        const tr = document.querySelector(`tr[data-voie="${voie}"].editing`);
+        if (!tr) continue;
+        const tag = tr.querySelector('.i-tag').value.trim();
+        const desc = tr.querySelector('.i-desc').value;
+        const adr = tr.querySelector('.i-adr').value;
+
+        const sig = sigsS.find(s => s.voie === voie);
+        if (!tag && sig) {
+            // Effacer le signal si vide
+            await API.deleteSignal(sig.id);
+        } else if (tag) {
+            const data = {
+                tag, description: desc, adresse: adr,
+                type: typeC, rack: rack.numero,
+                slot: selectedSlot, voie, carte_id: c.id,
+                reserve: false, localisation: sig?.localisation || ''
+            };
+            if (sig) await API.updateSignal(sig.id, data);
+            else     await API.addSignal(data);
+        }
+    }
+
+    editingRows = {};
+    toast('Modifications sauvegardées', 'success');
+    load();
+}
+
+function cancelEdits() {
+    editingRows = {};
+    renderDetail();
+}
+
+async function supprimerSlot() {
+    if (!confirm('Supprimer ce slot ?')) return;
+    await API.deleteSlot(selectedRack, selectedSlot);
+    selectedSlot = null;
+    toast('Slot supprimé', 'warning');
+    load();
+}
+
+async function moveSlot(direction) {
+    // Pour l'instant pas d'API de déplacement, on prévient
+    toast('Fonction de déplacement à venir', 'info');
+}
+
+// ─── MODALES ───────────────────────────────────────────────────────────────
+
+function showAddRack() {
+    const cpus = catalogue.filter(c => c.type === 'CPU');
+    showModal(`
+        <h2>➕ Ajouter une armoire</h2>
+        <label>Nom *</label><input id="m-nom">
+        <label>Type</label>
+        <select id="m-type" onchange="document.getElementById('m-cpu-bloc').style.display = this.value==='principal' ? 'block':'none'">
+            <option value="principal">Principal</option>
+            <option value="extension">Extension</option>
+        </select>
+        <label>Description</label><input id="m-desc">
+        <div id="m-cpu-bloc">
+            <label>CPU — Slot 0 *</label>
+            <select id="m-cpu">
+                ${cpus.map(c => `<option value="${c.id}">${extractCpuShort(c.description) || c.reference} — ${c.reference} (${c.marque})</option>`).join('')}
+            </select>
+        </div>
+        <div class="modal-actions">
+            <button class="secondary" onclick="closeModal()">Annuler</button>
+            <button class="success" onclick="creerRack()">✅ Créer</button>
+        </div>
+    `);
+}
+
+async function creerRack() {
+    const data = {
+        nom: document.getElementById('m-nom').value,
+        type: document.getElementById('m-type').value,
+        description: document.getElementById('m-desc').value,
+        cpu_id: document.getElementById('m-cpu')?.value || ''
+    };
+    if (!data.nom) return toast('Nom obligatoire', 'error');
+    if (data.type === 'principal' && !data.cpu_id) return toast('CPU obligatoire', 'error');
+    await API.addRack(data);
+    toast('Armoire créée', 'success');
+    closeModal();
+    load();
+}
+
+document.getElementById('btn-add-card').onclick = () => {
+    if (racks.length === 0) {
+        showAddRack();
+        return;
+    }
+    showAddCarteModal();
+};
+
+function showAddCarteModal() {
+    const rackSelected = selectedRack ? racks.find(r => r.id === selectedRack) : racks[0];
+    const cpu0 = rackSelected.slots[0] ? catalogue.find(c => c.id === rackSelected.slots[0].carte_id) : null;
+    const famille = cpu0?.famille || '';
+    const marque  = cpu0?.marque || '';
+    const compatibles = catalogue.filter(c =>
+        c.type !== 'CPU' &&
+        (!famille || c.famille === famille) &&
+        (!marque  || c.marque  === marque)
+    );
+
+    const racksOpts = racks.map(r => `<option value="${r.id}" ${r.id === rackSelected.id ? 'selected' : ''}>${r.nom}</option>`).join('');
+
+    showModal(`
+        <h2>➕ Ajouter une carte</h2>
+        <label>Armoire</label>
+        <select id="m-rack">${racksOpts}</select>
+        <p style="color:#666;font-size:13px;margin:8px 0">Compatibles avec <b>${marque} ${famille}</b></p>
+        <label>Carte</label>
+        <select id="m-carte">
+            ${compatibles.map(c => `<option value="${c.id}">${TYPE_LABELS_COURT[c.type]} — ${extractCardShort(c.description)} — ${c.reference}</option>`).join('')}
+        </select>
+        <div class="row">
+            <div><label>Nombre</label><input type="number" id="m-nb" value="1" min="1" max="20"></div>
+        </div>
+        <div class="modal-actions">
+            <button class="secondary" onclick="closeModal()">Annuler</button>
+            <button class="success" onclick="ajouterCarte()">✅ Ajouter</button>
+        </div>
+    `);
+}
+
+async function ajouterCarte() {
+    const rackId  = document.getElementById('m-rack').value;
+    const carteId = document.getElementById('m-carte').value;
+    const nb      = parseInt(document.getElementById('m-nb').value) || 1;
+    await API.addSlot(rackId, { carte_id: carteId, nombre: nb });
+    toast(`${nb} carte(s) ajoutée(s)`, 'success');
+    closeModal();
+    load();
+}
+
+load();
+</script>
+</body>
+</html>

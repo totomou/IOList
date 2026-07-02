@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la \"C:/Users/tmoujol/.claude/projects/\" 2>/dev/null; echo \"---\"; ls \"D:/projets\" 2>/dev/null | head -50)",
+      "Read(//d/Data_VM/Projets/ZZZ modele STD/Liste IO Siemens/**)",
+      "Bash(echo \"---SIZE---\")",
+      "Bash(du -h 'D:/Data_VM/Projets/ZZZ modele STD/Liste IO Siemens/XXXX_Client_Lieu_IO List V0.3.xlsm')",
+      "Bash(cd /tmp/xlsm_extract && echo \"=== SHEETS ===\" && cat xl/workbook.xml | tr '>' '>\\\\n' | grep -i \"sheet \" ; echo; echo \"=== docProps/app.xml ===\" && cat docProps/app.xml | tr '>' '>\\\\n' | grep -iE \"TitlesOfParts|vt:lpstr\" | head -40)",
+      "Bash(python3 -c \"import oletools; print\\('oletools ok'\\)\")",
+      "Bash(pip install *)",
+      "Bash(python3 -m oletools.olevba --version)",
+      "Bash(py --version)",
+      "Bash(npm --version)",
+      "Bash(grep -iE \"Module|Sub |Function |Sheet|Form|UserForm|^[A-Z][a-zA-Z0-9_]{3,}$\")"
+    ]
+  }
+}

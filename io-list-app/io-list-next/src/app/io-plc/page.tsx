@@ -1,0 +1,238 @@
+"use client";
+import * as React from "react";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import Stack from "@mui/material/Stack";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import { API } from "@/lib/apiClient";
+import type { Carte, Rack, Signal } from "@/lib/domain";
+import { TYPES_ES, TYPE_LABELS, extractCpuShort } from "@/lib/constants";
+import { buildAddressMap } from "@/lib/addressing";
+import HardwareTree from "@/components/io-plc/HardwareTree";
+import CardDetail from "@/components/io-plc/CardDetail";
+import AddRackDialog, { type RackDialogMode } from "@/components/io-plc/AddRackDialog";
+import AddCardDialog from "@/components/io-plc/AddCardDialog";
+import ExtensionDetail from "@/components/io-plc/ExtensionDetail";
+import { useToast } from "@/components/common/ToastProvider";
+import { useConfirm } from "@/components/common/ConfirmProvider";
+
+export default function IoPlcPage() {
+  const { toast } = useToast();
+  const confirm = useConfirm();
+  const [racks, setRacks] = React.useState<Rack[]>([]);
+  const [catalogue, setCatalogue] = React.useState<Carte[]>([]);
+  const [signaux, setSignaux] = React.useState<Signal[]>([]);
+  const [selectedRack, setSelectedRack] = React.useState<string | null>(null);
+  const [selectedSlot, setSelectedSlot] = React.useState<number | null>(null);
+  const [selectedAutomate, setSelectedAutomate] = React.useState<string | null>(null);
+  const [selectedExtension, setSelectedExtension] = React.useState<string | null>(null);
+  const [rackDialog, setRackDialog] = React.useState<{ open: boolean; mode: RackDialogMode }>({ open: false, mode: "automate" });
+  const [addCardOpen, setAddCardOpen] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    const [r, c, s] = await Promise.all([API.getRacks(), API.getCatalogue(), API.getSignaux()]);
+    setRacks(r); setCatalogue(c); setSignaux(s);
+  }, []);
+  React.useEffect(() => { load(); }, [load]);
+
+  const rack = racks.find((r) => r.id === selectedRack) || null;
+  const hasAutomate = racks.some((r) => r.type === "principal");
+  const addressMap = React.useMemo(() => buildAddressMap(racks, catalogue), [racks, catalogue]);
+
+  const selectAutomate = (rackId: string) => { setSelectedAutomate(rackId); setSelectedExtension(null); setSelectedRack(null); setSelectedSlot(null); };
+  const selectExtension = (rackId: string) => { setSelectedExtension(rackId); setSelectedAutomate(null); setSelectedRack(null); setSelectedSlot(null); };
+  const selectSlot = (rackId: string, slot: number) => { setSelectedAutomate(null); setSelectedExtension(null); setSelectedRack(rackId); setSelectedSlot(slot); };
+
+  const openAutomateDialog = () => setRackDialog({ open: true, mode: "automate" });
+  const openExtensionDialog = () => {
+    if (!hasAutomate) { toast("Créez d'abord un automate", "info"); setRackDialog({ open: true, mode: "automate" }); return; }
+    setRackDialog({ open: true, mode: "extension" });
+  };
+
+  const moveSlot = async (rackId: string, from: number, to: number) => {
+    const res = await API.moveSlot(rackId, from, to);
+    if ((res as { error?: string }).error) { toast((res as { error: string }).error, "error"); return; }
+    if (selectedRack === rackId && selectedSlot === from) setSelectedSlot(to);
+    toast(`Slot déplacé en position ${to}`, "success");
+    load();
+  };
+
+  const onCreateRack = async (data: { nom: string; type: string; description: string; cpu_id?: string; automate_id?: string }) => {
+    await API.addRack(data);
+    toast(data.type === "principal" ? "Automate créé" : "Armoire créée", "success");
+    setRackDialog((d) => ({ ...d, open: false }));
+    load();
+  };
+
+  const onAddCard = async (rackId: string, carteId: string, nombre: number) => {
+    await API.addSlot(rackId, { carte_id: carteId, nombre });
+    toast(`${nombre} carte(s) ajoutée(s)`, "success");
+    setAddCardOpen(false);
+    load();
+  };
+
+  const deleteSelectedSlot = async () => {
+    if (!selectedRack || selectedSlot === null) return;
+    const res = await API.deleteSlot(selectedRack, selectedSlot);
+    if ((res as { error?: string }).error) { toast((res as { error: string }).error, "error"); return; }
+    setSelectedSlot(null);
+    toast("Slot supprimé", "warning");
+    load();
+  };
+
+  const onAddCardClick = () => {
+    if (!hasAutomate) { openAutomateDialog(); return; }
+    setAddCardOpen(true);
+  };
+
+  const deleteExtension = async (id: string) => {
+    await API.deleteRack(id);
+    setSelectedExtension(null);
+    toast("Armoire supprimée", "warning");
+    load();
+  };
+
+  const deleteAutomate = async (auto: Rack) => {
+    const exts = racks.filter((r) => r.type === "extension" && r.automate_id === auto.id);
+    const msg = exts.length
+      ? `Supprimer l'automate « ${auto.nom} » ainsi que ses ${exts.length} armoire(s) d'extension et toutes leurs cartes ?`
+      : `Supprimer l'automate « ${auto.nom} » et toutes ses cartes ?`;
+    if (!(await confirm(msg, "Supprimer l'automate"))) return;
+    await API.deleteRack(auto.id);
+    setSelectedAutomate(null);
+    toast("Automate supprimé", "warning");
+    load();
+  };
+
+  // Racks du bilan de l'automate sélectionné (principal + ses extensions)
+  const bilanRacks = selectedAutomate
+    ? racks.filter((r) => r.id === selectedAutomate || r.automate_id === selectedAutomate)
+    : [];
+  const automateSel = racks.find((r) => r.id === selectedAutomate);
+  const extensionSel = racks.find((r) => r.id === selectedExtension && r.type === "extension");
+  const automates = racks.filter((r) => r.type === "principal");
+
+  return (
+    <Box sx={{ display: "flex", height: "calc(100vh - 48px)" }}>
+      {/* Panneau gauche : arbre */}
+      <Paper square sx={{ width: 380, minWidth: 320, borderRight: "1px solid", borderColor: "divider", display: "flex", flexDirection: "column" }}>
+        <Box sx={{ p: 1.5, borderBottom: "1px solid", borderColor: "divider" }}>
+          <Typography variant="h6" sx={{ fontSize: "1rem", fontWeight: 700, mb: 1 }}>Structure Hardware</Typography>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
+            <Button size="small" variant="contained" onClick={openAutomateDialog}>🎛️ + Automate</Button>
+            <Button size="small" variant="outlined" onClick={openExtensionDialog}>🟧 + Armoire</Button>
+            <Button size="small" variant="contained" color="success" onClick={onAddCardClick}>+ Carte</Button>
+          </Stack>
+        </Box>
+        <Box sx={{ p: 1, overflow: "auto", flex: 1 }}>
+          <HardwareTree
+            racks={racks} catalogue={catalogue}
+            selectedRack={selectedRack} selectedSlot={selectedSlot}
+            selectedAutomate={selectedAutomate} selectedExtension={selectedExtension}
+            onSelectAutomate={selectAutomate} onSelectExtension={selectExtension}
+            onSelectSlot={selectSlot} onMoveSlot={moveSlot}
+          />
+        </Box>
+      </Paper>
+
+      {/* Panneau droit : détail */}
+      <Box sx={{ flex: 1, p: 3, overflow: "auto" }}>
+        {extensionSel ? (
+          <ExtensionDetail
+            rack={extensionSel} automates={automates} catalogue={catalogue}
+            onReload={load} onDelete={() => deleteExtension(extensionSel.id)}
+          />
+        ) : selectedAutomate && automateSel ? (
+          <BilanAutomate automate={automateSel} racks={bilanRacks} catalogue={catalogue} signaux={signaux} onDelete={() => deleteAutomate(automateSel)} />
+        ) : rack && selectedSlot !== null ? (
+          <CardDetail
+            rack={rack} slotIndex={selectedSlot} catalogue={catalogue} signaux={signaux}
+            addressMap={addressMap}
+            onReload={load}
+            onMove={(d) => moveSlot(rack.id, selectedSlot, selectedSlot + d)}
+            onDelete={deleteSelectedSlot}
+          />
+        ) : (
+          <Box sx={{ textAlign: "center", color: "text.secondary", mt: 8 }}>
+            <Typography variant="h2">📟</Typography>
+            <Typography>Sélectionnez une carte dans l&apos;arborescence</Typography>
+            {!hasAutomate && (
+              <Button sx={{ mt: 2 }} variant="contained" onClick={openAutomateDialog}>🎛️ Créer un automate</Button>
+            )}
+          </Box>
+        )}
+      </Box>
+
+      <AddRackDialog
+        open={rackDialog.open} mode={rackDialog.mode}
+        onClose={() => setRackDialog((d) => ({ ...d, open: false }))}
+        catalogue={catalogue} racks={racks} onCreate={onCreateRack}
+      />
+      <AddCardDialog
+        open={addCardOpen} onClose={() => setAddCardOpen(false)}
+        racks={racks} catalogue={catalogue} defaultRackId={selectedRack} onAdd={onAddCard}
+      />
+    </Box>
+  );
+}
+
+function BilanAutomate({ automate, racks, catalogue, signaux, onDelete }: { automate: Rack; racks: Rack[]; catalogue: Carte[]; signaux: Signal[]; onDelete: () => void }) {
+  const cpu0 = automate.slots[0] ? catalogue.find((c) => c.id === automate.slots[0].carte_id) : null;
+  const nomCpu = (cpu0 && extractCpuShort(cpu0.description)) || "PLC";
+  const rackNums = new Set(racks.map((r) => r.numero));
+
+  const total: Record<string, number> = {};
+  TYPES_ES.forEach((t) => (total[t] = 0));
+  racks.forEach((r) => r.slots.forEach((slot) => {
+    let tc: string, nb: number;
+    if (slot.virtuel) { tc = slot.type_virtuel || ""; nb = slot.nb_voies_virtuel || 0; }
+    else { const c = catalogue.find((x) => x.id === slot.carte_id); tc = c?.type || ""; nb = c?.nb_voies || 0; }
+    if (total[tc] !== undefined) total[tc] += nb;
+  }));
+
+  return (
+    <Box>
+      <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start", justifyContent: "space-between" }}>
+        <Box>
+          <Typography variant="h2" gutterBottom>Bilan E/S — {nomCpu} : {automate.nom}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {racks.length} armoire(s) : {racks.map((r) => r.nom).join(", ")}
+          </Typography>
+        </Box>
+        <Button variant="contained" color="error" size="small" onClick={onDelete} sx={{ flexShrink: 0 }}>
+          🗑️ Supprimer l&apos;automate
+        </Button>
+      </Stack>
+      <Paper variant="outlined" sx={{ maxWidth: 560 }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>Type</TableCell><TableCell align="right">Total</TableCell>
+              <TableCell align="right">Utilisés</TableCell><TableCell align="right">Réserve</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {TYPES_ES.map((t) => {
+              const used = signaux.filter((s) => s.type === t && !s.reserve && s.tag && rackNums.has(s.rack)).length;
+              const tot = total[t];
+              return (
+                <TableRow key={t}>
+                  <TableCell>{TYPE_LABELS[t]}</TableCell>
+                  <TableCell align="right">{tot}</TableCell>
+                  <TableCell align="right">{used}</TableCell>
+                  <TableCell align="right">{tot - used} {tot ? `(${Math.round(((tot - used) / tot) * 100)}%)` : ""}</TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Paper>
+    </Box>
+  );
+}
