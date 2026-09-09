@@ -5,3 +5,11 @@
 *.log
 .DS_Store
 .env*
+
+# Cache de build TypeScript
+/tsconfig.tsbuildinfo
+
+# Données de projet (locales — non versionnées).
+# Le catalogue partagé (data/catalogue.json) reste suivi.
+/data/projects/
+/data/projects.json
