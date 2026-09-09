@@ -10,10 +10,11 @@ import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import TextField from "@mui/material/TextField";
 import { API } from "@/lib/apiClient";
 import type { Carte, Rack, Signal } from "@/lib/domain";
 import { TYPES_ES, TYPE_LABELS, extractCpuShort } from "@/lib/constants";
-import { buildAddressMap } from "@/lib/addressing";
+import { buildAddressMap, rackBase, rackAutoStart } from "@/lib/addressing";
 import HardwareTree from "@/components/io-plc/HardwareTree";
 import CardDetail from "@/components/io-plc/CardDetail";
 import AddRackDialog, { type RackDialogMode } from "@/components/io-plc/AddRackDialog";
@@ -132,7 +133,7 @@ export default function IoPlcPage() {
         </Box>
         <Box sx={{ p: 1, overflow: "auto", flex: 1 }}>
           <HardwareTree
-            racks={racks} catalogue={catalogue}
+            racks={racks} catalogue={catalogue} signaux={signaux}
             selectedRack={selectedRack} selectedSlot={selectedSlot}
             selectedAutomate={selectedAutomate} selectedExtension={selectedExtension}
             onSelectAutomate={selectAutomate} onSelectExtension={selectExtension}
@@ -149,7 +150,7 @@ export default function IoPlcPage() {
             onReload={load} onDelete={() => deleteExtension(extensionSel.id)}
           />
         ) : selectedAutomate && automateSel ? (
-          <BilanAutomate automate={automateSel} racks={bilanRacks} catalogue={catalogue} signaux={signaux} onDelete={() => deleteAutomate(automateSel)} />
+          <BilanAutomate automate={automateSel} racks={bilanRacks} catalogue={catalogue} signaux={signaux} onReload={load} onDelete={() => deleteAutomate(automateSel)} />
         ) : rack && selectedSlot !== null ? (
           <CardDetail
             rack={rack} slotIndex={selectedSlot} catalogue={catalogue} signaux={signaux}
@@ -182,7 +183,7 @@ export default function IoPlcPage() {
   );
 }
 
-function BilanAutomate({ automate, racks, catalogue, signaux, onDelete }: { automate: Rack; racks: Rack[]; catalogue: Carte[]; signaux: Signal[]; onDelete: () => void }) {
+function BilanAutomate({ automate, racks, catalogue, signaux, onReload, onDelete }: { automate: Rack; racks: Rack[]; catalogue: Carte[]; signaux: Signal[]; onReload: () => void; onDelete: () => void }) {
   const cpu0 = automate.slots[0] ? catalogue.find((c) => c.id === automate.slots[0].carte_id) : null;
   const nomCpu = (cpu0 && extractCpuShort(cpu0.description)) || "PLC";
   const rackNums = new Set(racks.map((r) => r.numero));
@@ -227,6 +228,73 @@ function BilanAutomate({ automate, racks, catalogue, signaux, onDelete }: { auto
                   <TableCell align="right">{tot}</TableCell>
                   <TableCell align="right">{used}</TableCell>
                   <TableCell align="right">{tot - used} {tot ? `(${Math.round(((tot - used) / tot) * 100)}%)` : ""}</TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Paper>
+
+      <AdressageRacks racks={racks} onReload={onReload} />
+    </Box>
+  );
+}
+
+const ADDR_FIELDS = [
+  { key: "startI", label: "Début I", def: "di" },
+  { key: "startQ", label: "Début Q", def: "dq" },
+  { key: "startIW", label: "Début IW", def: "ai" },
+  { key: "startQW", label: "Début QW", def: "aq" },
+] as const;
+
+function RackAddrInput({ value, placeholder, onSave }: { value: number | undefined; placeholder: string; onSave: (raw: string) => void }) {
+  const initial = value === undefined ? "" : String(value);
+  const [val, setVal] = React.useState(initial);
+  React.useEffect(() => { setVal(value === undefined ? "" : String(value)); }, [value]);
+  return (
+    <TextField
+      size="small" variant="standard" type="number" value={val} placeholder={placeholder}
+      onChange={(e) => setVal(e.target.value)}
+      onBlur={() => { if (val !== initial) onSave(val); }}
+      sx={{ width: 68 }} slotProps={{ htmlInput: { style: { textAlign: "center" } } }}
+    />
+  );
+}
+
+function AdressageRacks({ racks, onReload }: { racks: Rack[]; onReload: () => void }) {
+  const { toast } = useToast();
+  const save = async (rackId: string, key: string, raw: string) => {
+    const value = raw.trim() === "" ? null : Number(raw);
+    await API.updateRack(rackId, { [key]: value });
+    toast("Adressage mis à jour", "success");
+    onReload();
+  };
+  return (
+    <Box sx={{ mt: 3 }}>
+      <Typography variant="overline">Adresses de début par rack</Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+        Octet de départ par type (I0.0 = 0, IW60 = 60). Laisser vide = adressage automatique.
+        Les adresses des signaux du rack sont recalculées automatiquement.
+      </Typography>
+      <Paper variant="outlined" sx={{ maxWidth: 640 }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>Rack</TableCell>
+              {ADDR_FIELDS.map((f) => <TableCell key={f.key} align="center" sx={{ whiteSpace: "nowrap" }}>{f.label}</TableCell>)}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {racks.map((r) => {
+              const auto = rackAutoStart(rackBase(racks, r));
+              return (
+                <TableRow key={r.id}>
+                  <TableCell sx={{ whiteSpace: "nowrap" }}>{r.nom}{r.type === "extension" ? " (ext.)" : ""}</TableCell>
+                  {ADDR_FIELDS.map((f) => (
+                    <TableCell key={f.key} align="center">
+                      <RackAddrInput value={r[f.key]} placeholder={String(auto[f.def])} onSave={(raw) => save(r.id, f.key, raw)} />
+                    </TableCell>
+                  ))}
                 </TableRow>
               );
             })}

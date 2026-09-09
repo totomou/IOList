@@ -11,6 +11,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
+import Autocomplete from "@mui/material/Autocomplete";
 import { API } from "@/lib/apiClient";
 import type { Carte, Rack, Signal } from "@/lib/domain";
 import { TYPE_LABELS_COURT, TYPE_COLORS, extractCardShort, isIpType } from "@/lib/constants";
@@ -45,8 +46,78 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
   const c = catalogue.find((x) => x.id === slot?.carte_id);
   const [editing, setEditing] = React.useState<Record<number, { tag: string; description: string; localisation: string }>>({});
   const [ip, setIp] = React.useState("");
+  const [saveState, setSaveState] = React.useState<"idle" | "saving" | "saved">("idle");
+  const flushRef = React.useRef<() => Promise<boolean>>(async () => false);
 
-  React.useEffect(() => { setEditing({}); }, [rack.id, slotIndex]);
+  // Localisations déjà saisies dans le projet (pour la proposition à la saisie).
+  const localisationOptions = React.useMemo(
+    () => [...new Set(signaux.map((s) => s.localisation).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [signaux]
+  );
+
+  // Valeurs dérivées (sûres même si la carte est introuvable)
+  const typeC = slot?.virtuel ? (slot.type_virtuel || "?") : (c?.type || "?");
+  const nbVoies = slot?.virtuel ? (slot.nb_voies_virtuel || 0) : (c?.nb_voies || 0);
+  const sigsS = signaux.filter((s) => s.rack === rack.numero && s.slot === slotIndex);
+  const adresseDe = (voie: number) => addressMap[addrKey(rack.numero, slotIndex, voie)] || "";
+
+  // Écrit les modifications en attente vers le backend. Retourne true si quelque chose a changé.
+  const doFlush = async (): Promise<boolean> => {
+    if (!c) return false;
+    const keys = Object.keys(editing);
+    if (!keys.length) return false;
+    let changed = false;
+    for (const voieStr of keys) {
+      const voie = parseInt(voieStr);
+      const { tag, description, localisation } = editing[voie];
+      const sig = sigsS.find((s) => s.voie === voie);
+      const tagT = tag.trim();
+      // On conserve la ligne dès qu'un champ (item, description ou localisation) est renseigné.
+      const hasContent = !!(tagT || description.trim() || localisation.trim());
+      if (!hasContent && sig) {
+        await API.deleteSignal(sig.id);
+        changed = true;
+      } else if (hasContent) {
+        const data = {
+          tag: tagT, description, adresse: adresseDe(voie), type: typeC, rack: rack.numero,
+          slot: slotIndex, voie, carte_id: c.id, reserve: false, localisation,
+        };
+        if (sig) await API.updateSignal(sig.id, data);
+        else await API.addSignal(data);
+        changed = true;
+      }
+    }
+    return changed;
+  };
+
+  // Garde flushRef à jour avec les valeurs du dernier rendu committé (sans deps : à chaque commit).
+  React.useEffect(() => { flushRef.current = doFlush; });
+
+  // Autosave : enregistre automatiquement après une courte pause de saisie.
+  React.useEffect(() => {
+    if (!Object.keys(editing).length) return;
+    const t = setTimeout(() => {
+      setSaveState("saving");
+      flushRef.current().then((changed) => {
+        setSaveState("saved");
+        if (changed) onReload();
+      });
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing]);
+
+  // Au changement de carte / démontage : on enregistre d'abord les modifs en attente, puis on réinitialise.
+  React.useEffect(() => {
+    setEditing({});
+    return () => {
+      flushRef.current().then((changed) => {
+        if (changed) { toast("Modifications enregistrées", "success"); onReload(); }
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rack.id, slotIndex]);
+
   React.useEffect(() => {
     const fromCard = c?.adresse_ip && c.adresse_ip !== "nan" && c.adresse_ip !== "XXX.XXX.XXX.XXX" ? c.adresse_ip : "";
     setIp(slot?.ip ?? fromCard);
@@ -54,19 +125,14 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
 
   if (!slot || !c) return <Typography sx={{ p: 2 }}>Carte introuvable</Typography>;
 
-  const typeC = slot.virtuel ? (slot.type_virtuel || "?") : c.type;
-  const nbVoies = slot.virtuel ? (slot.nb_voies_virtuel || 0) : c.nb_voies;
   const desc = slot.virtuel
     ? `E/S intégrées CPU — ${nbVoies}${TYPE_LABELS_COURT[typeC]}`
     : (extractCardShort(c.description) || c.description?.substring(0, 60));
 
-  const sigsS = signaux.filter((s) => s.rack === rack.numero && s.slot === slotIndex);
   const used = sigsS.filter((s) => !s.reserve && s.tag).length;
   const sparePct = nbVoies ? Math.round(((nbVoies - used) / nbVoies) * 100) : 0;
   const badge = TYPE_LABELS_COURT[typeC] || typeC.substring(0, 2);
   const isInfra = isIpType(typeC);
-
-  const adresseDe = (voie: number) => addressMap[addrKey(rack.numero, slotIndex, voie)] || "";
 
   const saveIp = async () => {
     await API.updateSlot(rack.id, slotIndex, { ip });
@@ -76,33 +142,12 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
 
   const startEdit = (voie: number) => {
     const sig = sigsS.find((s) => s.voie === voie);
+    setSaveState("idle");
     setEditing((p) => ({ ...p, [voie]: { tag: sig?.tag || "", description: sig?.description || "", localisation: sig?.localisation || "" } }));
   };
 
   const setEditField = (voie: number, field: "tag" | "description" | "localisation", value: string) =>
     setEditing((p) => ({ ...p, [voie]: { ...p[voie], [field]: value } }));
-
-  const save = async () => {
-    for (const voieStr of Object.keys(editing)) {
-      const voie = parseInt(voieStr);
-      const { tag, description, localisation } = editing[voie];
-      const sig = sigsS.find((s) => s.voie === voie);
-      const tagT = tag.trim();
-      if (!tagT && sig) {
-        await API.deleteSignal(sig.id);
-      } else if (tagT) {
-        const data = {
-          tag: tagT, description, adresse: adresseDe(voie), type: typeC, rack: rack.numero,
-          slot: slotIndex, voie, carte_id: c.id, reserve: false, localisation,
-        };
-        if (sig) await API.updateSignal(sig.id, data);
-        else await API.addSignal(data);
-      }
-    }
-    setEditing({});
-    toast("Modifications sauvegardées", "success");
-    onReload();
-  };
 
   const supprimer = async () => {
     if (!(await confirm("Supprimer ce slot ?"))) return;
@@ -164,7 +209,15 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
                     <>
                       <TableCell><TextField size="small" variant="standard" placeholder="Tag" value={ed.tag} onChange={(e) => setEditField(v, "tag", e.target.value)} autoFocus /></TableCell>
                       <TableCell><TextField size="small" variant="standard" placeholder="Description" value={ed.description} onChange={(e) => setEditField(v, "description", e.target.value)} fullWidth /></TableCell>
-                      <TableCell><TextField size="small" variant="standard" placeholder="Localisation" value={ed.localisation} onChange={(e) => setEditField(v, "localisation", e.target.value)} /></TableCell>
+                      <TableCell>
+                        <Autocomplete
+                          freeSolo disableClearable size="small" options={localisationOptions}
+                          inputValue={ed.localisation}
+                          onInputChange={(_e, val) => setEditField(v, "localisation", val)}
+                          sx={{ minWidth: 140 }}
+                          renderInput={(params) => <TextField {...params} variant="standard" placeholder="Localisation" />}
+                        />
+                      </TableCell>
                     </>
                   ) : (
                     <>
@@ -189,10 +242,9 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
         <Button size="small" variant="outlined" onClick={() => onMove(1)} disabled={slot.verrouille}>↓ Descendre</Button>
         <Button size="small" variant="contained" color="error" onClick={supprimer} disabled={slot.verrouille}>🗑️ Supprimer</Button>
         {Object.keys(editing).length > 0 && (
-          <>
-            <Button size="small" variant="contained" color="success" sx={{ ml: "auto" }} onClick={save}>💾 Sauvegarder</Button>
-            <Button size="small" color="inherit" onClick={() => setEditing({})}>Annuler</Button>
-          </>
+          <Typography variant="caption" sx={{ ml: "auto", color: saveState === "saved" ? "success.main" : "text.secondary" }}>
+            {saveState === "saving" ? "💾 Enregistrement…" : saveState === "saved" ? "✓ Enregistré automatiquement" : "Enregistrement automatique activé"}
+          </Typography>
         )}
       </Stack>
     </Box>

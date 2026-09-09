@@ -18,6 +18,13 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   if (body.automate_id !== undefined && rack.type === "extension") {
     rack.automate_id = body.automate_id || null;
   }
+  // Adresses de début par type : nombre = valeur fixée, null/"" = retour à l'auto.
+  for (const k of ["startI", "startQ", "startIW", "startQW"] as const) {
+    if (body[k] !== undefined) {
+      if (body[k] === null || body[k] === "") delete rack[k];
+      else rack[k] = Number(body[k]);
+    }
+  }
   saveRacks(racks);
   log(`Armoire modifiée : ${rack.nom}`, "INFO", "rack");
   return NextResponse.json(rack);

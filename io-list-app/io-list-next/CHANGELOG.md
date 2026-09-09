@@ -1,0 +1,78 @@
+# CHANGELOG — Générateur E/S Automate
+
+Récapitulatif des fonctionnalités construites (application Next.js + MUI, réécriture de l'outil Excel/VBA d'origine).
+
+## Fondations
+- Réécriture en **Next.js 16 (App Router) + React 19 + TypeScript + MUI 9**.
+- Persistance en **fichiers JSON** (catalogue partagé, racks/signaux/logs par projet).
+- Pages : Accueil, Catalogue, Liste E/S, I/O PLC, Plan IP, **Panier**, Génération, Logs.
+
+## Catalogue
+- CRUD cartes + filtres (marque/type/famille) via DataGrid.
+- Import/export **CSV** ; **import d'une extraction articles (.xlsx)** Schneider/Wago avec **inférence
+  type/voies** depuis la description et **déduplication** par code article.
+- Familles Schneider dont **STB (Advantys)** ; règles : `BMX…`→M340, `STB…`→STB, `STBNI…`→tête de station.
+- Édition d'une carte en place (route `PUT /api/catalogue/[id]`, `id` conservé).
+- **Bouton « Nettoyer les doublons »** (même référence + code article) : garde le 1ᵉʳ exemplaire et
+  **réaffecte les `carte_id`** dans tous les projets (racks + signaux) avant suppression.
+
+## Liste E/S
+- Saisie, compteurs par type, filtres, export CSV.
+- **Import de listes brutes** (format EPLAN positionnel) → signaux (type déduit de l'adresse).
+- **Bouton « Télécharger un modèle »** (.xlsx) au bon format d'import (en‑tête + exemples ignorés à la relecture).
+- **Rattachement par adresse à l'import** : chaque signal importé récupère `rack / slot / voie / carte_id`
+  du module dont l'adresse correspond (sélecteur d'automate cible si plusieurs). Compteurs « rattachés / non rattachés ».
+- **Colonnes Rack / Slot / Voie éditables** dans le tableau (recalcule la carte d'après la position).
+- **Conflits surlignés** (deux signaux sur le même canal, ou même adresse même non rattachés) + compteur +
+  filtre **« Conflits seulement »**.
+
+## I/O PLC (structure matérielle)
+- Arbre **automate → armoire principale → cartes**, extensions imbriquées, drag & drop des slots (corrigé).
+- **Multi‑automates** ; extensions rattachées à un automate (`automate_id`), (dé)rattachement.
+- Ajout d'automate avec **filtre par marque** du CPU ; champ **armoire principale** ; slots virtuels (E/S CPU).
+- Ajout de carte avec **sélecteur de famille** (permet ex. têtes de station **STB** sur un M340).
+- Détail carte : table des canaux, **adressage auto Siemens** (I0.0 / IW60 / offset +1000 extensions),
+  colonne **Localisation**, colonnes Canal/Adresse compactées.
+- **Autosave** de la saisie des canaux (item/description/localisation) : enregistrement automatique après
+  une courte pause et au changement de carte ; un canal renseigné **sans tag** est conservé.
+- Champ **Localisation** en **autocomplétion** (propose les localisations déjà saisies).
+- **Adresses de début par rack** (I / Q / IW / QW) éditables dans la vue automate ; vide = auto.
+  Les adresses des signaux sont **recalculées** en conséquence.
+- **Rattachement rétroactif** : à toute modification de structure, les signaux non rattachés dont l'adresse
+  correspond récupèrent automatiquement leur `rack/slot/voie/carte_id` (et les adresses stockées sont réalignées).
+- **Taux d'occupation par carte** affiché dans l'arbre (utilisés/total + badge % coloré).
+- Champ **IP** (et **MAC**) par équipement (CPU / tête de station / switch).
+- Icône automate (puce) au lieu d'un ordinateur.
+- Suppression carte / extension / **automate (cascade sur ses extensions)**.
+
+## Plan IP
+- Vue résumant les équipements réseau (CPU / tête de station / switch) avec **IP & MAC éditables**.
+- **Export .xlsx** au format « IP Plan + Networks ».
+
+## Génération de code
+- **Siemens TIA** : bloc **SCL** (DB IX/IW/QX/QW + fonctions **`Assign_*`**, réserves `Sp…`) et
+  **XML Openness** (table de variables). Sélecteur d'automate, types d'E/S, analogique Real/Int/Word, version TIA.
+- **« Enregistrer sous »** natif (boîte de dialogue système via File System Access API, repli téléchargement).
+- **Paquet Openness (.zip)** : XML + SCL + **script PowerShell `Import_TIA.ps1`** (import auto tables + blocs).
+- **Siemens WinCC Unified** : ressources IHM = **listes de textes** (.xlsx TextList/TextListEntry).
+- **Génération par automate** (un fichier chacun, .zip pour « Tous »).
+- Vue **retravaillée** : cibles **filtrées par marque** de l'automate, et **Code automate + Ressources IHM
+  générables ensemble** (deux sections indépendantes).
+- Cibles prévues (« à venir », en attente d'exemples) : **Schneider Control Expert**, **Vijeo/EOTE**, **Weintek (KEP)**.
+
+## Panier
+- Onglet **🛒 Panier** : constitue une liste d'articles à commander, enregistrée **par projet**.
+- Ajout depuis le **catalogue** (autocomplétion) ou **depuis la structure** du projet (nomenclature des cartes utilisées).
+- Prix unitaire / quantité éditables ; **export CSV au format PEPS** (Clauger) — `referenceClauger` = code article.
+
+## Projets
+- **Multi‑projets** : création, duplication, **sélection** (barre + accueil), renommage, **archivage**, suppression.
+- Migration automatique de l'existant vers « Projet par défaut ». Catalogue **partagé**.
+- **Archivage vers un dossier choisi**, **export** (téléchargement) et **import** d'un projet reçu
+  (`.iolist.json` autonome : racks + signaux + logs + snapshot catalogue).
+- Gestion des projets **sur la page d'accueil**.
+
+## Divers
+- Raccourci Bureau de lancement (`Lancer-Generateur-ES.bat`).
+- Dépendances mises à jour (dans les plages) ; **`xlsx` basculé sur le CDN corrigé SheetJS** (vulnérabilités résolues).
+- Guide de reprise : `GUIDE-DEVELOPPEMENT.md`.

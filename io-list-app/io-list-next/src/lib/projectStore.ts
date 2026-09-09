@@ -4,7 +4,7 @@
 // - Index : data/projects.json { activeId, projects[] }
 import fs from "fs";
 import path from "path";
-import type { Project, ProjectsIndex, ProjectBundle } from "./domain";
+import type { Project, ProjectsIndex, ProjectBundle, Carte, Rack, Signal } from "./domain";
 
 function resolveDataDir(): string {
   if (process.env.IO_DATA_DIR) return process.env.IO_DATA_DIR;
@@ -22,7 +22,7 @@ export const DATA_DIR = resolveDataDir();
 const PROJECTS_DIR = path.join(DATA_DIR, "projects");
 const INDEX_PATH = path.join(DATA_DIR, "projects.json");
 /** Fichiers spécifiques à un projet (le reste — catalogue — est partagé à la racine). */
-export const PROJECT_FILES = new Set(["rack.json", "es_list.json", "logs.json"]);
+export const PROJECT_FILES = new Set(["rack.json", "es_list.json", "logs.json", "panier.json"]);
 
 function newId(): string {
   return "P" + Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -186,6 +186,52 @@ export function importBundle(bundle: ProjectBundle, activate = true): { index: P
     if (added) fs.writeFileSync(CATALOGUE_PATH, JSON.stringify(cur, null, 2), "utf-8");
   }
   return { index: readIndex(), project };
+}
+
+/**
+ * Supprime les doublons du catalogue partagé (même référence + code article).
+ * On conserve le premier exemplaire ; les `carte_id` qui pointaient vers un doublon
+ * sont réaffectés vers l'exemplaire conservé dans TOUS les projets (racks + signaux),
+ * pour ne casser aucune structure.
+ */
+export function dedupeCatalogue(): { removed: number; remapped: number } {
+  const norm = (s?: string) => (s || "").trim().toLowerCase();
+  const catalogue = readFileJson<{ cartes: Carte[] }>(CATALOGUE_PATH, { cartes: [] });
+  const seen = new Map<string, string>();   // clé → id conservé
+  const remap = new Map<string, string>();  // id supprimé → id conservé
+  const kept: Carte[] = [];
+  for (const c of catalogue.cartes) {
+    if (!norm(c.reference)) { kept.push(c); continue; } // sans référence : on ne touche pas
+    const key = `${norm(c.reference)}||${norm(c.code_article)}`;
+    const canonical = seen.get(key);
+    if (canonical) remap.set(c.id, canonical);
+    else { seen.set(key, c.id); kept.push(c); }
+  }
+  const removed = catalogue.cartes.length - kept.length;
+  if (!removed) return { removed: 0, remapped: 0 };
+  fs.writeFileSync(CATALOGUE_PATH, JSON.stringify({ cartes: kept }, null, 2), "utf-8");
+
+  // Réaffecte les références dans tous les projets
+  let remapped = 0;
+  const projectDirs = fs.existsSync(PROJECTS_DIR) ? fs.readdirSync(PROJECTS_DIR) : [];
+  for (const pid of projectDirs) {
+    const rackPath = projectFile(pid, "rack.json");
+    const rackData = readFileJson<{ racks: Rack[] }>(rackPath, { racks: [] });
+    let rackChanged = false;
+    for (const r of rackData.racks) for (const slot of r.slots || []) {
+      if (slot.carte_id && remap.has(slot.carte_id)) { slot.carte_id = remap.get(slot.carte_id)!; rackChanged = true; remapped++; }
+    }
+    if (rackChanged) fs.writeFileSync(rackPath, JSON.stringify(rackData, null, 2), "utf-8");
+
+    const esPath = projectFile(pid, "es_list.json");
+    const esData = readFileJson<{ signaux: Signal[] }>(esPath, { signaux: [] });
+    let esChanged = false;
+    for (const s of esData.signaux) {
+      if (s.carte_id && remap.has(s.carte_id)) { s.carte_id = remap.get(s.carte_id)!; esChanged = true; remapped++; }
+    }
+    if (esChanged) fs.writeFileSync(esPath, JSON.stringify(esData, null, 2), "utf-8");
+  }
+  return { removed, remapped };
 }
 
 export function deleteProject(id: string): ProjectsIndex {

@@ -60,6 +60,27 @@ export default function CataloguePage() {
     load();
   };
 
+  // Doublons = même référence + code article.
+  const dupCount = React.useMemo(() => {
+    const norm = (s?: string) => (s || "").trim().toLowerCase();
+    const seen = new Set<string>();
+    let d = 0;
+    for (const c of cartes) {
+      if (!norm(c.reference)) continue;
+      const k = `${norm(c.reference)}||${norm(c.code_article)}`;
+      if (seen.has(k)) d++; else seen.add(k);
+    }
+    return d;
+  }, [cartes]);
+
+  const dedupe = async () => {
+    if (!dupCount) { toast("Aucun doublon dans le catalogue", "info"); return; }
+    if (!(await confirm(`Supprimer ${dupCount} doublon(s) du catalogue ? Les cartes utilisées dans les projets seront redirigées vers l'exemplaire conservé.`, "Nettoyer les doublons"))) return;
+    const r = await API.dedupeCatalogue();
+    toast(`${r.removed} doublon(s) supprimé(s)${r.remapped ? ` · ${r.remapped} référence(s) réaffectée(s)` : ""}`, "success");
+    load();
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     await API.addCarte(form as unknown as Partial<Carte>);
@@ -192,7 +213,15 @@ export default function CataloguePage() {
       </Paper>
 
       <Paper sx={{ p: 2, mb: 3 }}>
-        <Typography variant="h2" gutterBottom>Cartes ({liste.length})</Typography>
+        <Stack direction="row" spacing={2} sx={{ alignItems: "center", mb: 1, flexWrap: "wrap" }}>
+          <Typography variant="h2" sx={{ flex: 1 }}>Cartes ({liste.length})</Typography>
+          {dupCount > 0 && (
+            <Typography variant="body2" sx={{ color: "warning.main" }}>⚠️ {dupCount} doublon(s)</Typography>
+          )}
+          <Button variant="outlined" color="warning" size="small" onClick={dedupe} disabled={!dupCount}>
+            🧹 Nettoyer les doublons{dupCount ? ` (${dupCount})` : ""}
+          </Button>
+        </Stack>
         <Box sx={{ width: "100%" }}>
           <DataGrid
             rows={liste}

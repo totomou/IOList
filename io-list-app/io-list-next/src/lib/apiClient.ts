@@ -1,5 +1,5 @@
 // Client API côté navigateur — port de public/js/api.js
-import type { Carte, Rack, Signal, LogEntry, Project, ProjectsIndex, ProjectBundle } from "./domain";
+import type { Carte, Rack, Signal, LogEntry, Project, ProjectsIndex, ProjectBundle, PanierItem } from "./domain";
 
 async function jget<T>(url: string): Promise<T> {
   const r = await fetch(url, { cache: "no-store" });
@@ -22,6 +22,7 @@ export const API = {
   deleteCarte: (id: string) => jsend<{ success: boolean }>(`/api/catalogue/${id}`, "DELETE"),
   importCartes: (data: { cartes: Partial<Carte>[]; mode: string }) =>
     jsend<{ imported: number }>("/api/catalogue/bulk", "POST", data),
+  dedupeCatalogue: () => jsend<{ removed: number; remapped: number }>("/api/catalogue/dedupe", "POST"),
 
   // Signaux E/S
   getSignaux: () => jget<Signal[]>("/api/es"),
@@ -38,7 +39,7 @@ export const API = {
   getRacks: () => jget<Rack[]>("/api/rack"),
   addRack: (data: { nom: string; type: string; description: string; cpu_id?: string; automate_id?: string; armoire?: string }) =>
     jsend<Rack>("/api/rack", "POST", data),
-  updateRack: (id: string, data: { nom?: string; description?: string; automate_id?: string | null }) =>
+  updateRack: (id: string, data: { nom?: string; description?: string; automate_id?: string | null; startI?: number | null; startQ?: number | null; startIW?: number | null; startQW?: number | null }) =>
     jsend<Rack>(`/api/rack/${id}`, "PUT", data),
   deleteRack: (id: string) => jsend<{ success: boolean }>(`/api/rack/${id}`, "DELETE"),
   addSlot: (rackId: string, data: { carte_id: string; nombre?: number; position?: number }) =>
@@ -64,6 +65,10 @@ export const API = {
   getProjectBundle: (id: string) => jget<ProjectBundle>(`/api/projects/${id}/bundle`),
   importProject: (bundle: ProjectBundle) =>
     jsend<{ index: ProjectsIndex; project: Project }>("/api/projects/import", "POST", { bundle }),
+
+  // Panier
+  getPanier: () => jget<PanierItem[]>("/api/panier"),
+  savePanier: (items: PanierItem[]) => jsend<{ success: boolean; count: number }>("/api/panier", "PUT", { items }),
 
   // Logs
   getLogs: (params: Record<string, string | number> = {}) => {

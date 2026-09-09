@@ -14,12 +14,13 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
 import { API } from "@/lib/apiClient";
-import type { Carte, Signal } from "@/lib/domain";
+import type { Carte, Rack, Signal } from "@/lib/domain";
 import { TYPES_ES, TYPE_LABELS } from "@/lib/constants";
 import { useToast } from "@/components/common/ToastProvider";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 import * as XLSX from "xlsx";
-import { parseEplanRows, type ImportedSignal } from "@/lib/eplanImport";
+import { parseEplanRows, mapImportedByAddress, type ImportedSignal } from "@/lib/eplanImport";
+import { normalizeAdresse } from "@/lib/addressing";
 
 const EMPTY = { adresse: "", tag: "", description: "", type: "TOR_E", localisation: "", rack: "0", slot: "0", voie: "0", reserve: false };
 
@@ -28,29 +29,80 @@ export default function ListeEsPage() {
   const confirm = useConfirm();
   const [signaux, setSignaux] = React.useState<Signal[]>([]);
   const [cartes, setCartes] = React.useState<Carte[]>([]);
+  const [racks, setRacks] = React.useState<Rack[]>([]);
   const [fType, setFType] = React.useState("Tous");
   const [fReserve, setFReserve] = React.useState("Tous");
+  const [fConflict, setFConflict] = React.useState(false);
   const [search, setSearch] = React.useState("");
   const [form, setForm] = React.useState({ ...EMPTY });
-  const [importRows, setImportRows] = React.useState<ImportedSignal[] | null>(null);
+  const [rawImport, setRawImport] = React.useState<ImportedSignal[] | null>(null);
+  const [importAutomate, setImportAutomate] = React.useState("");
   const [importMode, setImportMode] = React.useState("append");
   const [importName, setImportName] = React.useState("");
 
   const load = React.useCallback(async () => {
-    const [s, c] = await Promise.all([API.getSignaux(), API.getCatalogue()]);
-    setSignaux(s); setCartes(c);
+    const [s, c, r] = await Promise.all([API.getSignaux(), API.getCatalogue(), API.getRacks()]);
+    setSignaux(s); setCartes(c); setRacks(r);
   }, []);
   React.useEffect(() => { load(); }, [load]);
+
+  const automates = racks.filter((r) => r.type === "principal");
+  React.useEffect(() => {
+    if (!importAutomate && automates.length) setImportAutomate(automates[0].id);
+  }, [automates, importAutomate]);
+
+  // Rattachement des signaux importés au bon module d'après l'adresse.
+  const mapping = React.useMemo(
+    () => (rawImport ? mapImportedByAddress(rawImport, racks, cartes, importAutomate || undefined) : null),
+    [rawImport, racks, cartes, importAutomate]
+  );
 
   const stats: Record<string, { used: number; reserve: number }> = {};
   TYPES_ES.forEach((t) => (stats[t] = { used: 0, reserve: 0 }));
   signaux.forEach((s) => { if (stats[s.type]) { if (s.reserve) stats[s.type].reserve++; else stats[s.type].used++; } });
 
+  // Conflits : deux signaux qui vise­raient le même canal.
+  //  - signaux placés (avec carte) : même rack/slot/voie
+  //  - tous les signaux (y compris non rattachés) : même adresse (ex. doublons d'import)
+  const conflictIds = React.useMemo(() => {
+    const byPos: Record<string, string[]> = {};
+    const byAddr: Record<string, string[]> = {};
+    for (const s of signaux) {
+      if (s.carte_id) {
+        const k = `${s.rack}:${s.slot}:${s.voie}`;
+        (byPos[k] ??= []).push(s.id);
+      }
+      const a = normalizeAdresse(s.adresse || "");
+      if (a) (byAddr[a] ??= []).push(s.id);
+    }
+    const ids = new Set<string>();
+    for (const arr of Object.values(byPos)) if (arr.length > 1) arr.forEach((id) => ids.add(id));
+    for (const arr of Object.values(byAddr)) if (arr.length > 1) arr.forEach((id) => ids.add(id));
+    return ids;
+  }, [signaux]);
+  const isConflict = (s: Signal) => conflictIds.has(s.id);
+  const nbConflicts = conflictIds.size;
+
   const liste = signaux.filter((s) =>
     (fType === "Tous" || s.type === fType) &&
     (fReserve === "Tous" || (fReserve === "Oui" ? s.reserve : !s.reserve)) &&
+    (!fConflict || isConflict(s)) &&
     (!search || (s.tag || "").toLowerCase().includes(search.toLowerCase()) || (s.description || "").toLowerCase().includes(search.toLowerCase()))
   );
+
+  // Édition inline de rack/slot/voie : on persiste et on recalcule la carte d'après la nouvelle position.
+  const processRowUpdate = async (newRow: Signal) => {
+    const rack = Number(newRow.rack) || 0;
+    const slot = Number(newRow.slot) || 0;
+    const voie = Number(newRow.voie) || 0;
+    const targetSlot = racks.find((r) => r.numero === rack)?.slots[slot];
+    const carte_id = targetSlot && !targetSlot.virtuel ? (targetSlot.carte_id || "") : "";
+    const patch = { rack, slot, voie, carte_id };
+    await API.updateSignal(newRow.id, patch);
+    const updated = { ...newRow, ...patch };
+    setSignaux((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+    return updated;
+  };
 
   const setF = (k: string, v: string | boolean) => setForm((p) => ({ ...p, [k]: v }));
 
@@ -87,6 +139,25 @@ export default function ListeEsPage() {
     a.click();
   };
 
+  const downloadTemplate = () => {
+    // Modèle au format attendu par l'import brut (colonnes A→F). La ligne d'en-tête
+    // et les lignes d'exemple sont ignorées à l'import (aucune adresse I/O valide sur l'en-tête).
+    const rows: (string | number)[][] = [
+      ["Module (repère)", "Voie", "Adresse", "Groupe / Localisation", "Description", "Repère composant"],
+      ["+A1-K5", 0, "I0.0", "Armoire A1", "Arrêt d'urgence", "-S1"],
+      ["+A1-K5", 1, "I0.1", "Armoire A1", "Réarmement", "-S2"],
+      ["+A1-K6", 0, "Q0.0", "Armoire A1", "Voyant marche", "-H1"],
+      ["+A1-K7", 0, "IW64", "Local technique", "Sonde température", "-B1"],
+      ["+A1-K8", 0, "QW80", "Local technique", "Commande vanne", "-Y1"],
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{ wch: 16 }, { wch: 6 }, { wch: 10 }, { wch: 22 }, { wch: 28 }, { wch: 18 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Liste ES");
+    XLSX.writeFile(wb, "modele_liste_es.xlsx");
+    toast("Modèle téléchargé", "success");
+  };
+
   const onImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -97,7 +168,7 @@ export default function ListeEsPage() {
       const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, blankrows: false, defval: "" });
       const parsed = parseEplanRows(rows);
       if (!parsed.length) { toast("Aucune ligne E/S détectée dans le fichier", "error"); return; }
-      setImportRows(parsed);
+      setRawImport(parsed);
       setImportName(file.name);
     } catch {
       toast("Impossible de lire le fichier", "error");
@@ -107,16 +178,16 @@ export default function ListeEsPage() {
   };
 
   const confirmImport = async () => {
-    if (!importRows) return;
-    const r = await API.importSignaux({ signaux: importRows, mode: importMode });
-    toast(`${r.imported} signal/aux importé(s)`, "success");
-    setImportRows(null);
+    if (!mapping) return;
+    const r = await API.importSignaux({ signaux: mapping.signaux, mode: importMode });
+    toast(`${r.imported} signal/aux importé(s) — ${mapping.mapped} rattaché(s)${mapping.unmapped ? `, ${mapping.unmapped} non rattaché(s)` : ""}`, "success");
+    setRawImport(null);
     setImportName("");
     load();
   };
 
-  const importStats = importRows
-    ? TYPES_ES.map((t) => ({ t, n: importRows.filter((s) => s.type === t).length })).filter((x) => x.n > 0)
+  const importStats = mapping
+    ? TYPES_ES.map((t) => ({ t, n: mapping.signaux.filter((s) => s.type === t).length })).filter((x) => x.n > 0)
     : [];
 
   const columns: GridColDef<Signal>[] = [
@@ -125,7 +196,9 @@ export default function ListeEsPage() {
     { field: "description", headerName: "Description", flex: 1, minWidth: 180 },
     { field: "type", headerName: "Type", width: 130, valueGetter: (v) => TYPE_LABELS[v as string] || v },
     { field: "localisation", headerName: "Localisation", width: 120 },
-    { field: "rsv", headerName: "R/S/V", width: 90, valueGetter: (_v, row) => `${row.rack}/${row.slot}/${row.voie}` },
+    { field: "rack", headerName: "Rack", type: "number", width: 64, editable: true, align: "center", headerAlign: "center", cellClassName: (p) => (isConflict(p.row) ? "cellConflict" : "") },
+    { field: "slot", headerName: "Slot", type: "number", width: 64, editable: true, align: "center", headerAlign: "center", cellClassName: (p) => (isConflict(p.row) ? "cellConflict" : "") },
+    { field: "voie", headerName: "Voie", type: "number", width: 64, editable: true, align: "center", headerAlign: "center", cellClassName: (p) => (isConflict(p.row) ? "cellConflict" : "") },
     { field: "carte", headerName: "Carte", width: 150, valueGetter: (_v, row) => cartes.find((c) => c.id === row.carte_id)?.reference || "—" },
     { field: "reserve", headerName: "R", width: 50, renderCell: (p) => (p.row.reserve ? "✅" : "") },
     { field: "actions", headerName: "", width: 60, sortable: false, filterable: false,
@@ -150,7 +223,17 @@ export default function ListeEsPage() {
       </Paper>
 
       <Paper sx={{ p: 2, mb: 3 }}>
-        <Typography variant="h2" gutterBottom>Signaux ({liste.length} / {signaux.length})</Typography>
+        <Stack direction="row" spacing={2} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
+          <Typography variant="h2" gutterBottom>Signaux ({liste.length} / {signaux.length})</Typography>
+          {nbConflicts > 0 && (
+            <Typography variant="body2" sx={{ color: "error.main", fontWeight: 600 }}>
+              ⚠️ {nbConflicts} signal(aux) en conflit d&apos;adresse (même rack/slot/voie)
+            </Typography>
+          )}
+        </Stack>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+          Double-cliquez une cellule Rack / Slot / Voie pour la modifier.
+        </Typography>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 2 }}>
           <TextField select label="Type" size="small" value={fType} onChange={(e) => setFType(e.target.value)} sx={{ minWidth: 150 }}>
             <MenuItem value="Tous">Tous</MenuItem>
@@ -159,13 +242,26 @@ export default function ListeEsPage() {
           <TextField select label="Réserve" size="small" value={fReserve} onChange={(e) => setFReserve(e.target.value)} sx={{ minWidth: 120 }}>
             {["Tous", "Oui", "Non"].map((r) => <MenuItem key={r} value={r}>{r}</MenuItem>)}
           </TextField>
+          <FormControlLabel
+            control={<Checkbox size="small" checked={fConflict} onChange={(e) => setFConflict(e.target.checked)} />}
+            label={`Conflits seulement${nbConflicts ? ` (${nbConflicts})` : ""}`}
+            sx={{ whiteSpace: "nowrap", color: nbConflicts ? "error.main" : "text.secondary" }}
+          />
           <TextField label="Recherche" size="small" placeholder="tag ou description" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: 1 }} />
         </Stack>
         <Box sx={{ width: "100%" }}>
           <DataGrid rows={liste} columns={columns} density="compact"
             initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
             pageSizeOptions={[10, 25, 50, 100]} disableRowSelectionOnClick
-            sx={{ "& .MuiDataGrid-cell": { fontSize: 13 } }} />
+            processRowUpdate={processRowUpdate}
+            onProcessRowUpdateError={() => toast("Échec de la mise à jour du signal", "error")}
+            getRowClassName={(p) => (isConflict(p.row as Signal) ? "rowConflict" : "")}
+            sx={{
+              "& .MuiDataGrid-cell": { fontSize: 13 },
+              "& .rowConflict": { bgcolor: "rgba(211,47,47,0.10)" },
+              "& .rowConflict:hover": { bgcolor: "rgba(211,47,47,0.18)" },
+              "& .cellConflict": { color: "error.main", fontWeight: 700 },
+            }} />
         </Box>
       </Paper>
 
@@ -195,27 +291,44 @@ export default function ListeEsPage() {
         <Typography variant="h2" gutterBottom>📥 Importer une liste E/S brute</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
           Fichier EPLAN / brut (.xlsx ou .csv), sans en-tête, colonnes : module · voie · adresse · groupe · description · repère.
-          Le type est déduit de l&apos;adresse (I → DI, Q → DO, IW → AI, QW → AO).
+          Le type est déduit de l&apos;adresse (I → DI, Q → DO, IW → AI, QW → AO), et chaque signal est
+          rattaché automatiquement au module correspondant de l&apos;automate d&apos;après son adresse.
         </Typography>
         <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
           <Button variant="outlined" component="label">
             Choisir un fichier
             <input type="file" accept=".xlsx,.xls,.csv" hidden onChange={onImportFile} />
           </Button>
+          <Button variant="text" onClick={downloadTemplate}>📄 Télécharger un modèle</Button>
           {importName && <Typography variant="body2">{importName}</Typography>}
         </Stack>
-        {importRows && (
-          <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap", mt: 2 }}>
-            <b>{importRows.length} signal(aux) détecté(s)</b>
-            <Typography variant="body2" color="text.secondary">
-              {importStats.map((x) => `${TYPE_LABELS[x.t]} ${x.n}`).join("  ·  ")}
-            </Typography>
-            <TextField select size="small" label="Mode" value={importMode} onChange={(e) => setImportMode(e.target.value)} sx={{ minWidth: 220 }}>
-              <MenuItem value="append">Ajouter à la liste existante</MenuItem>
-              <MenuItem value="replace">Remplacer toute la liste</MenuItem>
-            </TextField>
-            <Button variant="contained" color="success" onClick={confirmImport}>✅ Confirmer l&apos;import</Button>
-            <Button color="inherit" onClick={() => { setImportRows(null); setImportName(""); }}>Annuler</Button>
+        {mapping && (
+          <Stack spacing={1.5} sx={{ mt: 2 }}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+              <b>{mapping.signaux.length} signal(aux) détecté(s)</b>
+              <Typography variant="body2" color="text.secondary">
+                {importStats.map((x) => `${TYPE_LABELS[x.t]} ${x.n}`).join("  ·  ")}
+              </Typography>
+            </Stack>
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+              {automates.length > 1 && (
+                <TextField select size="small" label="Automate cible" value={importAutomate} onChange={(e) => setImportAutomate(e.target.value)} sx={{ minWidth: 200 }}>
+                  {automates.map((a) => <MenuItem key={a.id} value={a.id}>{a.nom}</MenuItem>)}
+                </TextField>
+              )}
+              <Typography variant="body2" sx={{ color: "success.main" }}>✅ {mapping.mapped} rattaché(s) à un module</Typography>
+              {mapping.unmapped > 0 && (
+                <Typography variant="body2" sx={{ color: "warning.main" }}>⚠️ {mapping.unmapped} adresse(s) sans module correspondant</Typography>
+              )}
+            </Stack>
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+              <TextField select size="small" label="Mode" value={importMode} onChange={(e) => setImportMode(e.target.value)} sx={{ minWidth: 220 }}>
+                <MenuItem value="append">Ajouter à la liste existante</MenuItem>
+                <MenuItem value="replace">Remplacer toute la liste</MenuItem>
+              </TextField>
+              <Button variant="contained" color="success" onClick={confirmImport}>✅ Confirmer l&apos;import</Button>
+              <Button color="inherit" onClick={() => { setRawImport(null); setImportName(""); }}>Annuler</Button>
+            </Stack>
           </Stack>
         )}
       </Paper>

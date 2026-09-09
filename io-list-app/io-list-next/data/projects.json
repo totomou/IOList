@@ -1,22 +1,16 @@
 {
-  "activeId": "P9TU1CF",
+  "activeId": "P59XWQK",
   "projects": [
     {
-      "id": "P2CRUSA",
-      "name": "Projet par défaut",
-      "createdAt": "2026-06-09T11:50:43.981Z",
+      "id": "PE1E19W",
+      "name": "Sendjasni",
+      "createdAt": "2026-07-15T08:54:27.529Z",
       "archivedAt": null
     },
     {
-      "id": "P39QMOS",
-      "name": "toto",
-      "createdAt": "2026-06-09T12:00:55.940Z",
-      "archivedAt": null
-    },
-    {
-      "id": "P9TU1CF",
-      "name": "testSchneider",
-      "createdAt": "2026-06-23T09:50:20.811Z",
+      "id": "P59XWQK",
+      "name": "7675 - laiterie du Berger",
+      "createdAt": "2026-08-31T12:55:46.701Z",
       "archivedAt": null
     }
   ],

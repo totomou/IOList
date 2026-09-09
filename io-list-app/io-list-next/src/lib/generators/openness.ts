@@ -112,7 +112,7 @@ export function opennessReadme(tiaVersion: string): string {
 
 Contenu :
   - *_tags.xml   : tables de variables PLC (un fichier par automate)
-  - *.scl        : sources SCL (DB IX/IW/QX/QW + fonctions d'affectation)
+  - *.scl        : sources SCL (DB IX/IW/QX/QW + fonctions Assign)
   - Import_TIA.ps1 : script d'import automatique
 
 Procedure :

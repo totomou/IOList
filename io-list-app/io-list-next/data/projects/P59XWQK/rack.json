@@ -1,17 +1,17 @@
 {
   "racks": [
     {
-      "id": "2WDG83EX",
+      "id": "3M2SZG4J",
       "numero": 0,
-      "nom": "sdm",
+      "nom": "PLC100-CTA",
       "type": "principal",
       "description": "",
-      "armoire": "armoire SDM",
+      "armoire": "Main",
       "automate_id": null,
       "slots": [
         {
           "numero": 0,
-          "carte_id": "2AQFLOIA",
+          "carte_id": "2A6C7D69",
           "occupe": true,
           "verrouille": true,
           "virtuel": false,
@@ -20,7 +20,7 @@
         },
         {
           "numero": 1,
-          "carte_id": "O44EY0NO",
+          "carte_id": "30A9F9C9",
           "occupe": true,
           "verrouille": false,
           "virtuel": false,
@@ -29,7 +29,7 @@
         },
         {
           "numero": 2,
-          "carte_id": "MGU2S81A",
+          "carte_id": "30A9F9C9",
           "occupe": true,
           "verrouille": false,
           "virtuel": false,
@@ -38,7 +38,7 @@
         },
         {
           "numero": 3,
-          "carte_id": "MGU2S81A",
+          "carte_id": "2369DA46",
           "occupe": true,
           "verrouille": false,
           "virtuel": false,
@@ -47,7 +47,7 @@
         },
         {
           "numero": 4,
-          "carte_id": "MGU2S81A",
+          "carte_id": "0056FECC",
           "occupe": true,
           "verrouille": false,
           "virtuel": false,
@@ -56,7 +56,7 @@
         },
         {
           "numero": 5,
-          "carte_id": "2XR0729H",
+          "carte_id": "0056FECC",
           "occupe": true,
           "verrouille": false,
           "virtuel": false,
@@ -65,7 +65,7 @@
         },
         {
           "numero": 6,
-          "carte_id": "2XR0729H",
+          "carte_id": "DGNP08C8",
           "occupe": true,
           "verrouille": false,
           "virtuel": false,
@@ -74,41 +74,16 @@
         },
         {
           "numero": 7,
-          "carte_id": "2XR0729H",
-          "occupe": true,
-          "verrouille": false,
-          "virtuel": false,
-          "type_virtuel": null,
-          "nb_voies_virtuel": 0
-        },
-        {
-          "numero": 8,
-          "carte_id": "2XR0729H",
-          "occupe": true,
-          "verrouille": false,
-          "virtuel": false,
-          "type_virtuel": null,
-          "nb_voies_virtuel": 0
-        },
-        {
-          "numero": 9,
-          "carte_id": "2XR0729H",
+          "carte_id": "DGNP08C8",
           "occupe": true,
           "verrouille": false,
           "virtuel": false,
           "type_virtuel": null,
           "nb_voies_virtuel": 0
         }
-      ]
-    },
-    {
-      "id": "1QST7WR2",
-      "numero": 1,
-      "nom": "Coffret1",
-      "type": "extension",
-      "description": "",
-      "automate_id": "2WDG83EX",
-      "slots": []
+      ],
+      "startIW": 256,
+      "startQW": 256
     }
   ]
 }

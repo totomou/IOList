@@ -24,6 +24,7 @@ const PAGES = [
   { href: "/liste-es", label: "📋 Liste E/S" },
   { href: "/io-plc", label: "📟 I/O PLC" },
   { href: "/plan-ip", label: "🌐 Plan IP" },
+  { href: "/panier", label: "🛒 Panier" },
   { href: "/generation", label: "🛠️ Génération" },
   { href: "/logs", label: "📜 Logs" },
 ];

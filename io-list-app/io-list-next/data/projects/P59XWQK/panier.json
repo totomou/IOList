@@ -1,0 +1,44 @@
+{
+  "items": [
+    {
+      "id": "Lywzv885",
+      "code_article": "4AUT-10020",
+      "reference": "6ES7131-6BH01-0BA0",
+      "description": "SIMATIC ET 200SP, Module d'entrees TOR, DI 16x 24V CC Standard, type d'entree 3 (CEI 61131), Entree Sink (PNP, Logique P), colisage: 1 unite, convient pour type de BU A0, Code couleur CC00, retard d'entree 0,05..20ms",
+      "quantite": 2,
+      "prixUnitaireAchat": 0
+    },
+    {
+      "id": "Lid2gvzz",
+      "code_article": "4AUT-10021",
+      "reference": "6ES7132-6BH01-0BA0",
+      "description": "SIMATIC ET 200SP, module de sortie TOR, DQ 16x 24 V CC / 0,5 A Standard, Sortie source (PNP,commutation P) colisage: 1 unite, convient pour type de BU A0, Code couleur CC00, sortie de la valeur de remplacement Diagnostic de module pour : Court-circuit sur L + et M, rupture de fil, tension d'alimentation",
+      "quantite": 1,
+      "prixUnitaireAchat": 0
+    },
+    {
+      "id": "Lbch7jzy",
+      "code_article": "4AUT-00476",
+      "reference": "6ES7134-6GF00-0AA1",
+      "description": "SIMATIC ET 200SP, module d'entrees analogiques, AI 8XI 2-/4-fils basique, convient pour type de BU A0, A1, code de couleur CC01, diagnostic de module, 16 bits",
+      "quantite": 2,
+      "prixUnitaireAchat": 0
+    },
+    {
+      "id": "Lqwvyc81",
+      "code_article": "4AUT-00152",
+      "reference": "6ES7135-6HD00-0BA1",
+      "description": "SIMATIC ET 200SP, module de sorties analogiques, AQ 4XU/I standard, convient pour type de BU A0, A1, Code couleur CC00, diagnostic de module, 16 bits, +/-0,3%",
+      "quantite": 2,
+      "prixUnitaireAchat": 0
+    },
+    {
+      "id": "Lkvb9zg9",
+      "code_article": "nan",
+      "reference": "6ES7510-1DK03-0AB0",
+      "description": "SIMATIC DP, CPU 1510SP-1 PN pour ET 200SP, unite centrale avec 200 Ko de memoire de travail pour le programme et 1 Mo pour les donnees, 1re interface : PROFINET IRT avec commutateur à 3 ports, 6 ns performance sur bit, SIMATIC Memory carte memoire necessaire, adaptateur de bus necessaire pour port 1 et 2",
+      "quantite": 1,
+      "prixUnitaireAchat": 0
+    }
+  ]
+}

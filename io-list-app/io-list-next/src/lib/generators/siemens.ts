@@ -95,7 +95,7 @@ export function genSclDb(signals: Signal[], opts: SiemensGenOptions): string {
     L.push(`DATA_BLOCK "IX"`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, `   STRUCT `);
     di.forEach((e) => L.push(`"${e.name}" : Bool;  //${cmtOf(e)}`));
     L.push(`   END_STRUCT;`, `END_DATA_BLOCK`, ``);
-    L.push(`FUNCTION "Affectation_IX" : Void`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, ``, `BEGIN`, ` //Mapping digital input to variable`);
+    L.push(`FUNCTION "Assign_IX" : Void`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, ``, `BEGIN`, ` //Mapping digital input to variable`);
     di.forEach((e, i) => L.push(`"IX"."${e.name}" := "IX_Tab".TabValeur[${i}]; //${cmtOf(e)}`));
     L.push(`END_FUNCTION`, ``);
   }
@@ -108,7 +108,7 @@ export function genSclDb(signals: Signal[], opts: SiemensGenOptions): string {
     L.push(``, `Flt : Struct   // Analog input Failure`);
     ai.forEach((e) => L.push(`"${e.name}" : BOOL;  //${cmtOf(e)} Failure`));
     L.push(``, `   END_STRUCT;`, `   END_STRUCT;`, `END_DATA_BLOCK`, ``);
-    L.push(`FUNCTION "Affectation_IW" : Void`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, ``, `BEGIN`, ` //Mapping Analog input to variable`);
+    L.push(`FUNCTION "Assign_IW" : Void`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, ``, `BEGIN`, ` //Mapping Analog input to variable`);
     ai.forEach((e, i) => L.push(`"IW"."${e.name}" := "IW_Tab".TabValeur[${i}]; //${cmtOf(e)}`));
     L.push(``, ` //mapping Failure array to variable`);
     ai.forEach((e, i) => L.push(`"IW".Flt."${e.name}" := "IW_Tab".TabDefSonde[${i}]; //${cmtOf(e)} failure`));
@@ -121,7 +121,7 @@ export function genSclDb(signals: Signal[], opts: SiemensGenOptions): string {
     L.push(`DATA_BLOCK "QX"`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, `   STRUCT `);
     dq.forEach((e) => L.push(`"${e.name}" : Bool;  //${cmtOf(e)}`));
     L.push(`   END_STRUCT;`, `END_DATA_BLOCK`, ``);
-    L.push(`FUNCTION "Affectation_QX" : Void`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, ``, `BEGIN`, ` //Mapping Digital output to variable`);
+    L.push(`FUNCTION "Assign_QX" : Void`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, ``, `BEGIN`, ` //Mapping Digital output to variable`);
     dq.forEach((e, i) => L.push(`"QX_Tab".TabValeur[${i}] := "QX"."${e.name}"; //${cmtOf(e)}`));
     L.push(`END_FUNCTION`, ``);
   }
@@ -132,7 +132,7 @@ export function genSclDb(signals: Signal[], opts: SiemensGenOptions): string {
     L.push(`DATA_BLOCK "QW"`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, `   STRUCT `);
     aq.forEach((e) => L.push(`"${e.name}" : REAL;  //${cmtOf(e)}`));
     L.push(`   END_STRUCT;`, `END_DATA_BLOCK`, ``);
-    L.push(`FUNCTION "Affectation_QW" : Void`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, ``, `BEGIN`, ` //Mapping Analog output to variable`);
+    L.push(`FUNCTION "Assign_QW" : Void`, ` { S7_Optimized_Access := 'FALSE' }`, `VERSION : 0.1`, ``, `BEGIN`, ` //Mapping Analog output to variable`);
     aq.forEach((e, i) => L.push(`"QW_Tab".TabValeur[${i}] := "QW"."${e.name}"; //${cmtOf(e)}`));
     L.push(`END_FUNCTION`, ``);
   }

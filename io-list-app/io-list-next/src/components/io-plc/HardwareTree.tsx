@@ -8,12 +8,13 @@ import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import LockIcon from "@mui/icons-material/Lock";
 import MemoryIcon from "@mui/icons-material/Memory";
-import type { Carte, Rack, Slot } from "@/lib/domain";
+import type { Carte, Rack, Slot, Signal } from "@/lib/domain";
 import { TYPE_LABELS_COURT, TYPE_COLORS, extractCpuShort, extractCardShort, virtuelLabel } from "@/lib/constants";
 
 interface Props {
   racks: Rack[];
   catalogue: Carte[];
+  signaux: Signal[];
   selectedRack: string | null;
   selectedSlot: number | null;
   selectedAutomate: string | null;
@@ -44,8 +45,16 @@ function slotInfo(slot: Slot, catalogue: Carte[]) {
   return { tc: "?", label: "—", nbCh: 0 };
 }
 
+/** Couleur du taux d'occupation : vide (gris), utilisé (vert), presque plein (orange), plein (rouge). */
+function occColor(pct: number): string {
+  if (pct >= 100) return "#d32f2f";
+  if (pct >= 75) return "#ed6c02";
+  if (pct > 0) return "#2e7d32";
+  return "#9e9e9e";
+}
+
 export default function HardwareTree({
-  racks, catalogue, selectedRack, selectedSlot, selectedAutomate, selectedExtension,
+  racks, catalogue, signaux, selectedRack, selectedSlot, selectedAutomate, selectedExtension,
   onSelectAutomate, onSelectExtension, onSelectSlot, onMoveSlot,
 }: Props) {
   const [collapsed, setCollapsed] = React.useState<Record<string, boolean>>({});
@@ -77,6 +86,8 @@ export default function HardwareTree({
   const renderSlots = (rack: Rack) =>
     rack.slots.map((slot, i) => {
       const { tc, label, nbCh } = slotInfo(slot, catalogue);
+      const used = signaux.filter((s) => s.rack === rack.numero && s.slot === i && !s.reserve && s.tag).length;
+      const pct = nbCh ? Math.round((used / nbCh) * 100) : null;
       const selected = selectedRack === rack.id && selectedSlot === i;
       const locked = slot.verrouille;
       const dtKey = `${rack.id}:${i}`;
@@ -101,7 +112,17 @@ export default function HardwareTree({
             : <DragIndicatorIcon sx={{ fontSize: 16, color: "text.disabled", cursor: "grab" }} />}
           <Badge type={tc} />
           <Typography sx={{ fontSize: 13, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Typography>
-          <Typography sx={{ fontSize: 11, color: "text.secondary" }}>{nbCh}ch</Typography>
+          {pct === null ? (
+            <Typography sx={{ fontSize: 11, color: "text.secondary" }}>{nbCh}ch</Typography>
+          ) : (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
+              <Typography sx={{ fontSize: 11, color: "text.secondary", whiteSpace: "nowrap" }}>{used}/{nbCh}</Typography>
+              <Box component="span" title={`Taux d'occupation : ${pct}%`} sx={{
+                bgcolor: occColor(pct), color: "#fff", fontSize: 10, fontWeight: 700,
+                px: 0.5, py: 0.1, borderRadius: 1, minWidth: 34, textAlign: "center",
+              }}>{pct}%</Box>
+            </Box>
+          )}
         </Box>
       );
     });

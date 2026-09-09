@@ -53,6 +53,11 @@ export interface Rack {
   armoire?: string;
   /** Pour une extension : id de l'automate (armoire principale) parent. */
   automate_id?: string | null;
+  /** Adresses de début (octet) par type pour ce rack. Si absent → adressage auto. */
+  startI?: number;   // entrées TOR (I)
+  startQ?: number;   // sorties TOR (Q)
+  startIW?: number;  // entrées ANA (IW)
+  startQW?: number;  // sorties ANA (QW)
   slots: Slot[];
 }
 
@@ -94,6 +99,16 @@ export interface ProjectBundle {
   es_list: { signaux: Signal[] };
   logs: LogEntry[];
   catalogue: { cartes: Carte[] };
+}
+
+/** Ligne du panier d'achat (export PEPS). */
+export interface PanierItem {
+  id: string;
+  code_article: string;   // referenceClauger
+  reference: string;      // referenceFournisseur
+  description: string;
+  quantite: number;
+  prixUnitaireAchat: number;
 }
 
 export type LogNiveau = "INFO" | "SUCCESS" | "WARNING" | "ERROR";

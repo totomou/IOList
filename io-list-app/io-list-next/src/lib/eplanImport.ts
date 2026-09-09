@@ -2,7 +2,8 @@
 // Format positionnel SANS en-tête, colonnes :
 //   A = repère module (ex. +A1-K5)   B = n° voie   C = adresse (I0.0, Q.., IW.., QW..)
 //   D = groupe fonctionnel / localisation   E = description du signal   F = repère composant
-import type { Signal, EsType } from "./domain";
+import type { Carte, Rack, Signal, EsType } from "./domain";
+import { buildReverseAddressMap, normalizeAdresse } from "./addressing";
 
 export function typeFromAdresse(adr: string): EsType | null {
   const a = (adr || "").toString().trim().toUpperCase().replace("%", "");
@@ -15,7 +16,7 @@ export function typeFromAdresse(adr: string): EsType | null {
 
 export type ImportedSignal = Pick<
   Signal,
-  "tag" | "description" | "type" | "adresse" | "localisation" | "commentaire" | "voie" | "rack" | "slot" | "reserve"
+  "tag" | "description" | "type" | "adresse" | "localisation" | "commentaire" | "voie" | "rack" | "slot" | "reserve" | "carte_id"
 >;
 
 /** Convertit des lignes brutes (tableau de tableaux) en signaux. Ignore en-têtes / lignes sans adresse valide. */
@@ -45,7 +46,33 @@ export function parseEplanRows(rows: unknown[][]): ImportedSignal[] {
       rack: 0,
       slot: 0,
       reserve: false,
+      carte_id: "",
     });
   }
   return out;
+}
+
+/**
+ * Rattache chaque signal importé au bon module (rack / slot / voie / carte_id) d'après son adresse.
+ * Les signaux dont l'adresse ne correspond à aucun emplacement de la structure sont laissés tels quels.
+ */
+export function mapImportedByAddress(
+  signals: ImportedSignal[],
+  racks: Rack[],
+  catalogue: Carte[],
+  automateId?: string
+): { signaux: ImportedSignal[]; mapped: number; unmapped: number } {
+  const rev = buildReverseAddressMap(racks, catalogue, automateId);
+  let mapped = 0;
+  let unmapped = 0;
+  const signaux = signals.map((s) => {
+    const hit = rev[normalizeAdresse(s.adresse)];
+    if (hit) {
+      mapped++;
+      return { ...s, rack: hit.rack, slot: hit.slot, voie: hit.voie, carte_id: hit.carte_id };
+    }
+    unmapped++;
+    return { ...s, carte_id: "" };
+  });
+  return { signaux, mapped, unmapped };
 }
