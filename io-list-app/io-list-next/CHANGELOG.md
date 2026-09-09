@@ -73,6 +73,7 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - Gestion des projets **sur la page d'accueil**.
 
 ## Divers
+- **Script d'installation** `Installer-Generateur-ES.bat` (vérifie Node.js, `npm install`, crée le raccourci Bureau).
 - Raccourci Bureau de lancement (`Lancer-Generateur-ES.bat`).
 - Dépendances mises à jour (dans les plages) ; **`xlsx` basculé sur le CDN corrigé SheetJS** (vulnérabilités résolues).
 - Guide de reprise : `GUIDE-DEVELOPPEMENT.md`.

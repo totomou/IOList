@@ -1,0 +1,56 @@
+@echo off
+chcp 65001 >nul
+title Installation - Generateur E/S Automate
+setlocal
+set "PATH=%PATH%;C:\Program Files\nodejs"
+cd /d "%~dp0"
+
+echo ================================================
+echo    Installation - Generateur E/S Automate
+echo ================================================
+echo.
+
+rem 1) Verifier Node.js
+where node >nul 2>nul
+if errorlevel 1 (
+  echo [ERREUR] Node.js introuvable.
+  echo Installe Node.js ^(LTS^) depuis https://nodejs.org puis relance ce script.
+  start "" https://nodejs.org/fr/download
+  echo.
+  pause
+  exit /b 1
+)
+for /f "delims=" %%v in ('node -v') do echo Node.js detecte : %%v
+echo.
+
+rem 2) Installer les dependances
+echo Installation des dependances ^(npm install^)...
+call npm install
+if errorlevel 1 (
+  echo.
+  echo [ERREUR] npm install a echoue. Verifie ta connexion internet et relance.
+  pause
+  exit /b 1
+)
+echo.
+
+rem 3) Creer un raccourci sur le Bureau
+echo Creation du raccourci sur le Bureau...
+powershell -NoProfile -Command "$w=New-Object -ComObject WScript.Shell; $lnk=$w.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Generateur E-S.lnk')); $lnk.TargetPath=(Join-Path '%~dp0' 'Lancer-Generateur-ES.bat'); $lnk.WorkingDirectory='%~dp0'; $lnk.IconLocation='%SystemRoot%\System32\shell32.dll,13'; $lnk.Description='Generateur E/S Automate'; $lnk.Save()"
+if errorlevel 1 (
+  echo [Avertissement] Le raccourci n'a pas pu etre cree ^(sans gravite^).
+) else (
+  echo Raccourci "Generateur E-S" cree sur le Bureau.
+)
+echo.
+
+echo ================================================
+echo    Installation terminee.
+echo    Double-clique "Generateur E-S" sur le Bureau
+echo    ^(ou Lancer-Generateur-ES.bat^) pour demarrer.
+echo ================================================
+echo.
+
+set /p launch="Lancer l'application maintenant ? (O/N) "
+if /i "%launch%"=="O" start "" "%~dp0Lancer-Generateur-ES.bat"
+endlocal
