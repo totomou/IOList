@@ -25,7 +25,7 @@ Outil **local** (mono‑utilisateur) pour construire et exploiter des **listes d
 - **Node.js** installé (ajouté au PATH). L'app tourne en local sur `http://localhost:3000`.
 - **Première installation** : double‑cliquer **`Installer-Generateur-ES.bat`** → vérifie Node.js, lance
   `npm install`, puis crée le raccourci **« Generateur E-S »** sur le Bureau.
-- Ensuite, Raccourci Bureau **« Generateur E-S »** → lance `Lancer-Generateur-ES.bat` (démarre le serveur + ouvre le navigateur).
+- Ensuite, Raccourci Bureau **« Generateur E-S »** → lance `Lancer-Generateur-ES.bat` (démarre le serveur + ouvre **Microsoft Edge** — Chromium requis pour « Enregistrer sous »).
 - En ligne de commande, depuis `D:\projets\io-list-app\io-list-next` :
   ```bash
   npm install        # 1re fois seulement

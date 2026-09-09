@@ -36,7 +36,8 @@ Il vérifie Node.js, installe les dépendances (`npm install`) et crée un racco
 io-list-app\io-list-next\Lancer-Generateur-ES.bat
 ```
 
-Le serveur démarre sur **http://localhost:3000** et le navigateur s'ouvre automatiquement.
+Le serveur démarre sur **http://localhost:3000** et **Microsoft Edge** s'ouvre automatiquement
+(navigateur Chromium requis pour la boîte « Enregistrer sous » de la génération).
 
 ### En ligne de commande
 
