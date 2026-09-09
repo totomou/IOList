@@ -40,7 +40,7 @@ const sanitizeFile = (s: string) => (s || "automate").replace(/[^A-Za-z0-9_\-]+/
 
 // ─── « Enregistrer sous » via File System Access API (Chrome/Edge), repli téléchargement ───
 type SaveHandle = { createWritable: () => Promise<{ write: (b: Blob) => Promise<void>; close: () => Promise<void> }> };
-type SavePicker = (opts: { suggestedName?: string; types?: { description: string; accept: Record<string, string[]> }[] }) => Promise<SaveHandle>;
+type SavePicker = (opts: { suggestedName?: string; id?: string; startIn?: string; types?: { description: string; accept: Record<string, string[]> }[] }) => Promise<SaveHandle>;
 
 function acceptFor(filename: string): { description: string; accept: Record<string, string[]> } {
   const ext = filename.slice(filename.lastIndexOf(".")).toLowerCase();
@@ -59,7 +59,8 @@ async function pickSaveHandle(filename: string): Promise<SaveHandle | "fallback"
   const picker = (window as unknown as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
   if (!picker) return "fallback";
   try {
-    return await picker({ suggestedName: filename, types: [acceptFor(filename)] });
+    // `id` fait mémoriser le dernier dossier par le navigateur ; `startIn` = dossier initial sinon.
+    return await picker({ suggestedName: filename, id: "io-list-gen", startIn: "downloads", types: [acceptFor(filename)] });
   } catch (e) {
     if ((e as DOMException)?.name === "AbortError") return null; // annulé
     return "fallback";
@@ -183,9 +184,8 @@ export default function GenerationPage() {
       allItems.forEach(({ it }) => zip.file(it.name, it.buffer ?? it.text ?? ""));
       blob = await zip.generateAsync({ type: "blob" });
     }
-    if (handle === "fallback") triggerDownload(blob, name);
-    else await writeHandle(handle, blob);
-    toast("Enregistré", "success");
+    if (handle === "fallback") { triggerDownload(blob, name); toast("Navigateur sans « Enregistrer sous » : fichier téléchargé (dossier Téléchargements)", "info"); }
+    else { await writeHandle(handle, blob); toast("Enregistré", "success"); }
   };
 
   const opennessZip = async () => {
@@ -202,9 +202,8 @@ export default function GenerationPage() {
     zip.file("Import_TIA.ps1", genOpennessScript({ tiaVersion, plcName: "" }));
     zip.file("LISEZ-MOI.txt", opennessReadme(tiaVersion));
     const blob = await zip.generateAsync({ type: "blob" });
-    if (handle === "fallback") triggerDownload(blob, name);
-    else await writeHandle(handle, blob);
-    toast("Paquet Openness enregistré", "success");
+    if (handle === "fallback") { triggerDownload(blob, name); toast("Navigateur sans « Enregistrer sous » : paquet téléchargé (dossier Téléchargements)", "info"); }
+    else { await writeHandle(handle, blob); toast("Paquet Openness enregistré", "success"); }
   };
 
   return (
