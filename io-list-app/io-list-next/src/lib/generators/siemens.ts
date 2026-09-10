@@ -77,8 +77,8 @@ function buildEntries(signals: Signal[], types: string[], isAnalog: boolean): En
     });
 }
 
-// commentaire de membre : réserve → " Spare : adr", sinon description + localisation
-const cmtOf = (e: Entry) => (e.isSpare ? ` Spare : ${e.addr}` : `${e.desc}${e.loc ? ` (${e.loc})` : ""}`);
+// commentaire de membre : réserve → " Spare : adr", sinon localisation puis description
+const cmtOf = (e: Entry) => (e.isSpare ? ` Spare : ${e.addr}` : `${e.loc ? `${e.loc} - ` : ""}${e.desc}`);
 
 /**
  * Export SCL « mapping » : un DB par type d'E/S (IX, IW, QX, QW) + une fonction
