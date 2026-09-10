@@ -42,7 +42,7 @@ function pick(signals: Signal[], includeUntagged: boolean): Signal[] {
 
 // ─── Format SCL « mapping » (DB IX/IW/QX/QW + fonctions d'affectation) ───────
 
-interface Entry { name: string; isSpare: boolean; desc: string; addr: string; }
+interface Entry { name: string; isSpare: boolean; desc: string; addr: string; loc: string; }
 
 function cleanAddr(adresse: string): string {
   return (adresse || "").replace(/^%/, "").trim();
@@ -73,12 +73,12 @@ function buildEntries(signals: Signal[], types: string[], isAnalog: boolean): En
       const addr = cleanAddr(s.adresse);
       const hasTag = !!(s.tag && s.tag.trim());
       const name = uniqueName(hasTag ? s.tag.trim() : spareName(addr, isAnalog), seen);
-      return { name, isSpare: !hasTag, desc: (s.description || "").replace(/\r?\n/g, " "), addr };
+      return { name, isSpare: !hasTag, desc: (s.description || "").replace(/\r?\n/g, " "), addr, loc: (s.localisation || "").replace(/\r?\n/g, " ").trim() };
     });
 }
 
-// commentaire de membre : réserve → " Spare : adr", sinon la description
-const cmtOf = (e: Entry) => (e.isSpare ? ` Spare : ${e.addr}` : e.desc);
+// commentaire de membre : réserve → " Spare : adr", sinon description + localisation
+const cmtOf = (e: Entry) => (e.isSpare ? ` Spare : ${e.addr}` : `${e.desc}${e.loc ? ` (${e.loc})` : ""}`);
 
 /**
  * Export SCL « mapping » : un DB par type d'E/S (IX, IW, QX, QW) + une fonction
