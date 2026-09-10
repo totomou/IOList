@@ -48,6 +48,12 @@ function cleanAddr(adresse: string): string {
   return (adresse || "").replace(/^%/, "").trim();
 }
 
+// Nettoie un texte de commentaire : retours ligne → espace, espaces multiples réduits,
+// tirets/espaces superflus en début et fin supprimés.
+function cleanText(s?: string): string {
+  return (s || "").replace(/\r?\n/g, " ").replace(/\s+/g, " ").replace(/^[\s\-–—]+|[\s\-–—]+$/g, "").trim();
+}
+
 function addrSortKey(adresse: string): number {
   const m = cleanAddr(adresse).match(/(\d+)(?:\.(\d+))?/);
   if (!m) return 0;
@@ -73,7 +79,7 @@ function buildEntries(signals: Signal[], types: string[], isAnalog: boolean): En
       const addr = cleanAddr(s.adresse);
       const hasTag = !!(s.tag && s.tag.trim());
       const name = uniqueName(hasTag ? s.tag.trim() : spareName(addr, isAnalog), seen);
-      return { name, isSpare: !hasTag, desc: (s.description || "").replace(/\r?\n/g, " "), addr, loc: (s.localisation || "").replace(/\r?\n/g, " ").trim() };
+      return { name, isSpare: !hasTag, desc: cleanText(s.description), addr, loc: cleanText(s.localisation) };
     });
 }
 
