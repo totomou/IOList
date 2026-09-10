@@ -169,7 +169,10 @@ export default function GenerationPage() {
   };
 
   const triggerDownload = (blob: Blob, filename: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); };
-  const itemBlob = (it: GenItem): Blob => it.buffer ? new Blob([it.buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) : new Blob([it.text ?? ""], { type: "text/plain;charset=utf-8" });
+  // BOM UTF-8 sur les fichiers texte lus en ANSI par défaut (TIA/éditeurs Windows) → accents corrects.
+  // Le XML n'en a pas besoin (il déclare encoding="utf-8").
+  const withBom = (name: string, text: string) => (/\.(scl|ps1|txt)$/i.test(name) ? "﻿" + text : text);
+  const itemBlob = (it: GenItem): Blob => it.buffer ? new Blob([it.buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) : new Blob([withBom(it.name, it.text ?? "")], { type: "text/plain;charset=utf-8" });
 
   const download = async () => {
     if (!canGen) return;
@@ -181,7 +184,7 @@ export default function GenerationPage() {
     if (single) blob = itemBlob(allItems[0].it);
     else {
       const zip = new JSZip();
-      allItems.forEach(({ it }) => zip.file(it.name, it.buffer ?? it.text ?? ""));
+      allItems.forEach(({ it }) => zip.file(it.name, it.buffer ?? withBom(it.name, it.text ?? "")));
       blob = await zip.generateAsync({ type: "blob" });
     }
     if (handle === "fallback") { triggerDownload(blob, name); toast("Navigateur sans « Enregistrer sous » : fichier téléchargé (dossier Téléchargements)", "info"); }
@@ -197,10 +200,10 @@ export default function GenerationPage() {
     const zip = new JSZip();
     siemensGroups.forEach((g) => {
       zip.file(`${g.fileBase}_tags.xml`, genTiaTagXml(g.signaux, optsTia(g)));
-      zip.file(`${g.fileBase}.scl`, genSclDb(g.signaux, optsTia(g)));
+      zip.file(`${g.fileBase}.scl`, withBom(`${g.fileBase}.scl`, genSclDb(g.signaux, optsTia(g))));
     });
-    zip.file("Import_TIA.ps1", genOpennessScript({ tiaVersion, plcName: "" }));
-    zip.file("LISEZ-MOI.txt", opennessReadme(tiaVersion));
+    zip.file("Import_TIA.ps1", withBom("Import_TIA.ps1", genOpennessScript({ tiaVersion, plcName: "" })));
+    zip.file("LISEZ-MOI.txt", withBom("LISEZ-MOI.txt", opennessReadme(tiaVersion)));
     const blob = await zip.generateAsync({ type: "blob" });
     if (handle === "fallback") { triggerDownload(blob, name); toast("Navigateur sans « Enregistrer sous » : paquet téléchargé (dossier Téléchargements)", "info"); }
     else { await writeHandle(handle, blob); toast("Paquet Openness enregistré", "success"); }
