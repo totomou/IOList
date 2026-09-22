@@ -52,6 +52,58 @@ export function parseEplanRows(rows: unknown[][]): ImportedSignal[] {
   return out;
 }
 
+const IOLIST_TYPE: Record<string, EsType> = { DI: "TOR_E", DO: "TOR_S", AI: "ANA_E", AO: "ANA_S" };
+const lc = (v: unknown) => String(v ?? "").trim().toLowerCase();
+
+/**
+ * Parse une feuille au format « IO List » (modèle Clauger .xlsm : feuilles « I-O PLC… »).
+ * En-tête attendu : colonnes « Address », « Item », « Description », « Chanel », « Commentaire »,
+ * et une colonne (intitulée « Spare ») portant le type DI/DO/AI/AO — le suffixe « ® » = réserve.
+ * Retourne [] si la feuille n'a pas cet en-tête (permet la détection du format).
+ */
+export function parseIoList(rows: unknown[][]): ImportedSignal[] {
+  if (!rows?.length) return [];
+  const h = rows.findIndex((r) => Array.isArray(r) && r.some((c) => lc(c) === "address") && r.some((c) => lc(c) === "item"));
+  if (h < 0) return [];
+  const header = (rows[h] as unknown[]).map(lc);
+  const at = (label: string) => header.indexOf(label);
+  const cChan = at("chanel"), cAddr = at("address"), cItem = at("item"), cDesc = at("description"), cType = at("spare"), cCom = at("commentaire");
+  if (cAddr < 0 || cType < 0) return [];
+  // Localisation = titre « ARMOIRE … » de la feuille (sinon vide).
+  let loc = "";
+  for (const r of rows) {
+    if (!Array.isArray(r)) continue;
+    const cell = r.find((c) => /^armoire\b/i.test(String(c ?? "").trim()));
+    if (cell) { loc = String(cell).trim(); break; }
+  }
+  const out: ImportedSignal[] = [];
+  for (let i = h + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!Array.isArray(r)) continue;
+    const raw = String(r[cType] ?? "").trim();
+    const type = IOLIST_TYPE[raw.replace(/®/g, "").trim().toUpperCase()];
+    if (!type) continue; // ignore SW, ASI, IO_Lk, lignes de récap…
+    const adresse = String(r[cAddr] ?? "").trim();
+    if (!adresse) continue;
+    const chan = cChan >= 0 ? String(r[cChan] ?? "") : "";
+    const voie = chan.match(/(\d+)/);
+    out.push({
+      tag: String(r[cItem] ?? "").trim(),
+      description: String(r[cDesc] ?? "").trim(),
+      type,
+      adresse,
+      localisation: loc,
+      commentaire: cCom >= 0 ? String(r[cCom] ?? "").trim() : "",
+      voie: voie ? parseInt(voie[1]) : 0,
+      rack: 0,
+      slot: 0,
+      reserve: /®/.test(raw),
+      carte_id: "",
+    });
+  }
+  return out;
+}
+
 /**
  * Rattache chaque signal importé au bon module (rack / slot / voie / carte_id) d'après son adresse.
  * Les signaux dont l'adresse ne correspond à aucun emplacement de la structure sont laissés tels quels.

@@ -19,7 +19,7 @@ import { TYPES_ES, TYPE_LABELS } from "@/lib/constants";
 import { useToast } from "@/components/common/ToastProvider";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 import * as XLSX from "xlsx";
-import { parseEplanRows, mapImportedByAddress, type ImportedSignal } from "@/lib/eplanImport";
+import { parseEplanRows, parseIoList, mapImportedByAddress, type ImportedSignal } from "@/lib/eplanImport";
 import { normalizeAdresse } from "@/lib/addressing";
 
 const EMPTY = { adresse: "", tag: "", description: "", type: "TOR_E", localisation: "", rack: "0", slot: "0", voie: "0", reserve: false };
@@ -36,6 +36,8 @@ export default function ListeEsPage() {
   const [search, setSearch] = React.useState("");
   const [form, setForm] = React.useState({ ...EMPTY });
   const [rawImport, setRawImport] = React.useState<ImportedSignal[] | null>(null);
+  const [ioSheets, setIoSheets] = React.useState<{ name: string; signaux: ImportedSignal[] }[] | null>(null);
+  const [ioSheet, setIoSheet] = React.useState("");
   const [importAutomate, setImportAutomate] = React.useState("");
   const [importMode, setImportMode] = React.useState("append");
   const [importName, setImportName] = React.useState("");
@@ -166,8 +168,21 @@ export default function ListeEsPage() {
       const wb = XLSX.read(buf);
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, blankrows: false, defval: "" });
+      // 1) Format « IO List » (modèle .xlsm : feuilles « I-O PLC… » avec en-tête Address/Item)
+      const io = wb.SheetNames
+        .map((n) => ({ name: n, signaux: parseIoList(XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[n], { header: 1, blankrows: false, defval: "" })) }))
+        .filter((s) => s.signaux.length);
+      if (io.length) {
+        setIoSheets(io);
+        setIoSheet(io[0].name);
+        setRawImport(io[0].signaux);
+        setImportName(file.name);
+        return;
+      }
+      // 2) Sinon : liste brute EPLAN (1re feuille, positionnel, sans en-tête)
       const parsed = parseEplanRows(rows);
       if (!parsed.length) { toast("Aucune ligne E/S détectée dans le fichier", "error"); return; }
+      setIoSheets(null);
       setRawImport(parsed);
       setImportName(file.name);
     } catch {
@@ -177,11 +192,19 @@ export default function ListeEsPage() {
     }
   };
 
+  const selectIoSheet = (name: string) => {
+    setIoSheet(name);
+    if (!ioSheets) return;
+    setRawImport(name === "ALL" ? ioSheets.flatMap((s) => s.signaux) : (ioSheets.find((s) => s.name === name)?.signaux ?? []));
+  };
+
   const confirmImport = async () => {
     if (!mapping) return;
     const r = await API.importSignaux({ signaux: mapping.signaux, mode: importMode });
     toast(`${r.imported} signal/aux importé(s) — ${mapping.mapped} rattaché(s)${mapping.unmapped ? `, ${mapping.unmapped} non rattaché(s)` : ""}`, "success");
     setRawImport(null);
+    setIoSheets(null);
+    setIoSheet("");
     setImportName("");
     load();
   };
@@ -288,16 +311,17 @@ export default function ListeEsPage() {
       </Paper>
 
       <Paper sx={{ p: 2, mb: 3 }}>
-        <Typography variant="h2" gutterBottom>📥 Importer une liste E/S brute</Typography>
+        <Typography variant="h2" gutterBottom>📥 Importer une liste E/S</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Fichier EPLAN / brut (.xlsx ou .csv), sans en-tête, colonnes : module · voie · adresse · groupe · description · repère.
-          Le type est déduit de l&apos;adresse (I → DI, Q → DO, IW → AI, QW → AO), et chaque signal est
-          rattaché automatiquement au module correspondant de l&apos;automate d&apos;après son adresse.
+          Deux formats détectés automatiquement : <b>IO List Clauger</b> (.xlsm, feuilles « I-O PLC… » — sélection
+          de la feuille/PLC à l&apos;import) ou <b>liste brute EPLAN</b> (.xlsx/.csv positionnel : module · voie ·
+          adresse · groupe · description · repère). Le type vient de la colonne « Spare » (DI/DO/AI/AO, ® = réserve)
+          ou de l&apos;adresse. Chaque signal est rattaché au module correspondant d&apos;après son adresse.
         </Typography>
         <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
           <Button variant="outlined" component="label">
             Choisir un fichier
-            <input type="file" accept=".xlsx,.xls,.csv" hidden onChange={onImportFile} />
+            <input type="file" accept=".xlsm,.xlsx,.xls,.csv" hidden onChange={onImportFile} />
           </Button>
           <Button variant="text" onClick={downloadTemplate}>📄 Télécharger un modèle</Button>
           {importName && <Typography variant="body2">{importName}</Typography>}
@@ -311,6 +335,12 @@ export default function ListeEsPage() {
               </Typography>
             </Stack>
             <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+              {ioSheets && ioSheets.length > 1 && (
+                <TextField select size="small" label="Feuille (PLC)" value={ioSheet} onChange={(e) => selectIoSheet(e.target.value)} sx={{ minWidth: 180 }}>
+                  {ioSheets.map((s) => <MenuItem key={s.name} value={s.name}>{s.name} ({s.signaux.length})</MenuItem>)}
+                  <MenuItem value="ALL">Toutes les feuilles ({ioSheets.reduce((n, s) => n + s.signaux.length, 0)})</MenuItem>
+                </TextField>
+              )}
               {automates.length > 1 && (
                 <TextField select size="small" label="Automate cible" value={importAutomate} onChange={(e) => setImportAutomate(e.target.value)} sx={{ minWidth: 200 }}>
                   {automates.map((a) => <MenuItem key={a.id} value={a.id}>{a.nom}</MenuItem>)}
@@ -327,7 +357,7 @@ export default function ListeEsPage() {
                 <MenuItem value="replace">Remplacer toute la liste</MenuItem>
               </TextField>
               <Button variant="contained" color="success" onClick={confirmImport}>✅ Confirmer l&apos;import</Button>
-              <Button color="inherit" onClick={() => { setRawImport(null); setImportName(""); }}>Annuler</Button>
+              <Button color="inherit" onClick={() => { setRawImport(null); setIoSheets(null); setIoSheet(""); setImportName(""); }}>Annuler</Button>
             </Stack>
           </Stack>
         )}
