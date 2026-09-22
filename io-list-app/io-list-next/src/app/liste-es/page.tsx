@@ -37,7 +37,7 @@ export default function ListeEsPage() {
   const [form, setForm] = React.useState({ ...EMPTY });
   const [rawImport, setRawImport] = React.useState<ImportedSignal[] | null>(null);
   const [ioSheets, setIoSheets] = React.useState<{ name: string; signaux: ImportedSignal[] }[] | null>(null);
-  const [ioSheet, setIoSheet] = React.useState("");
+  const [sheetAutomate, setSheetAutomate] = React.useState<Record<string, string>>({}); // feuille → automate cible
   const [importAutomate, setImportAutomate] = React.useState("");
   const [importMode, setImportMode] = React.useState("append");
   const [importName, setImportName] = React.useState("");
@@ -53,11 +53,30 @@ export default function ListeEsPage() {
     if (!importAutomate && automates.length) setImportAutomate(automates[0].id);
   }, [automates, importAutomate]);
 
+  // Par défaut : chaque feuille IO List → un automate distinct (dans l'ordre).
+  React.useEffect(() => {
+    if (!ioSheets) return;
+    setSheetAutomate((prev) => {
+      const next = { ...prev };
+      ioSheets.forEach((s, i) => { if (!next[s.name]) next[s.name] = automates[i]?.id || automates[0]?.id || ""; });
+      return next;
+    });
+  }, [ioSheets, automates]);
+
   // Rattachement des signaux importés au bon module d'après l'adresse.
-  const mapping = React.useMemo(
-    () => (rawImport ? mapImportedByAddress(rawImport, racks, cartes, importAutomate || undefined) : null),
-    [rawImport, racks, cartes, importAutomate]
-  );
+  // IO List : chaque feuille est mappée dans le périmètre de son automate (pas de collision d'adresses).
+  const mapping = React.useMemo(() => {
+    if (ioSheets) {
+      const bySheet = ioSheets.map((s) => ({ name: s.name, count: s.signaux.length, ...mapImportedByAddress(s.signaux, racks, cartes, sheetAutomate[s.name] || undefined) }));
+      return {
+        signaux: bySheet.flatMap((b) => b.signaux),
+        mapped: bySheet.reduce((n, b) => n + b.mapped, 0),
+        unmapped: bySheet.reduce((n, b) => n + b.unmapped, 0),
+        bySheet,
+      };
+    }
+    return rawImport ? { ...mapImportedByAddress(rawImport, racks, cartes, importAutomate || undefined), bySheet: null } : null;
+  }, [ioSheets, sheetAutomate, rawImport, racks, cartes, importAutomate]);
 
   const stats: Record<string, { used: number; reserve: number }> = {};
   TYPES_ES.forEach((t) => (stats[t] = { used: 0, reserve: 0 }));
@@ -174,8 +193,7 @@ export default function ListeEsPage() {
         .filter((s) => s.signaux.length);
       if (io.length) {
         setIoSheets(io);
-        setIoSheet(io[0].name);
-        setRawImport(io[0].signaux);
+        setRawImport(io.flatMap((s) => s.signaux));
         setImportName(file.name);
         return;
       }
@@ -192,19 +210,13 @@ export default function ListeEsPage() {
     }
   };
 
-  const selectIoSheet = (name: string) => {
-    setIoSheet(name);
-    if (!ioSheets) return;
-    setRawImport(name === "ALL" ? ioSheets.flatMap((s) => s.signaux) : (ioSheets.find((s) => s.name === name)?.signaux ?? []));
-  };
-
   const confirmImport = async () => {
     if (!mapping) return;
     const r = await API.importSignaux({ signaux: mapping.signaux, mode: importMode });
     toast(`${r.imported} signal/aux importé(s) — ${mapping.mapped} rattaché(s)${mapping.unmapped ? `, ${mapping.unmapped} non rattaché(s)` : ""}`, "success");
     setRawImport(null);
     setIoSheets(null);
-    setIoSheet("");
+    setSheetAutomate({});
     setImportName("");
     load();
   };
@@ -334,30 +346,45 @@ export default function ListeEsPage() {
                 {importStats.map((x) => `${TYPE_LABELS[x.t]} ${x.n}`).join("  ·  ")}
               </Typography>
             </Stack>
-            <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-              {ioSheets && ioSheets.length > 1 && (
-                <TextField select size="small" label="Feuille (PLC)" value={ioSheet} onChange={(e) => selectIoSheet(e.target.value)} sx={{ minWidth: 180 }}>
-                  {ioSheets.map((s) => <MenuItem key={s.name} value={s.name}>{s.name} ({s.signaux.length})</MenuItem>)}
-                  <MenuItem value="ALL">Toutes les feuilles ({ioSheets.reduce((n, s) => n + s.signaux.length, 0)})</MenuItem>
-                </TextField>
-              )}
-              {automates.length > 1 && (
-                <TextField select size="small" label="Automate cible" value={importAutomate} onChange={(e) => setImportAutomate(e.target.value)} sx={{ minWidth: 200 }}>
-                  {automates.map((a) => <MenuItem key={a.id} value={a.id}>{a.nom}</MenuItem>)}
-                </TextField>
-              )}
-              <Typography variant="body2" sx={{ color: "success.main" }}>✅ {mapping.mapped} rattaché(s) à un module</Typography>
-              {mapping.unmapped > 0 && (
-                <Typography variant="body2" sx={{ color: "warning.main" }}>⚠️ {mapping.unmapped} adresse(s) sans module correspondant</Typography>
-              )}
-            </Stack>
+            {mapping.bySheet ? (
+              <Stack spacing={0.75}>
+                <Typography variant="caption" color="text.secondary">Une feuille = un automate distinct :</Typography>
+                {mapping.bySheet.map((b) => (
+                  <Stack key={b.name} direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                    <b style={{ minWidth: 96 }}>{b.name}</b>
+                    <Typography variant="body2" color="text.secondary" sx={{ minWidth: 70 }}>{b.count} sig.</Typography>
+                    <TextField select size="small" label="Automate" value={sheetAutomate[b.name] || ""} onChange={(e) => setSheetAutomate((p) => ({ ...p, [b.name]: e.target.value }))} sx={{ minWidth: 200 }}>
+                      {automates.length === 0 && <MenuItem value="">(aucun automate)</MenuItem>}
+                      {automates.map((a) => <MenuItem key={a.id} value={a.id}>{a.nom}</MenuItem>)}
+                    </TextField>
+                    <Typography variant="body2" sx={{ color: "success.main" }}>✅ {b.mapped}</Typography>
+                    {b.unmapped > 0 && <Typography variant="body2" sx={{ color: "warning.main" }}>⚠️ {b.unmapped} non rattaché(s)</Typography>}
+                  </Stack>
+                ))}
+                {automates.length === 0 && (
+                  <Typography variant="body2" sx={{ color: "warning.main" }}>Aucun automate dans le projet — crée d&apos;abord la structure (I/O PLC) ; les signaux seront importés non rattachés.</Typography>
+                )}
+              </Stack>
+            ) : (
+              <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                {automates.length > 1 && (
+                  <TextField select size="small" label="Automate cible" value={importAutomate} onChange={(e) => setImportAutomate(e.target.value)} sx={{ minWidth: 200 }}>
+                    {automates.map((a) => <MenuItem key={a.id} value={a.id}>{a.nom}</MenuItem>)}
+                  </TextField>
+                )}
+                <Typography variant="body2" sx={{ color: "success.main" }}>✅ {mapping.mapped} rattaché(s) à un module</Typography>
+                {mapping.unmapped > 0 && (
+                  <Typography variant="body2" sx={{ color: "warning.main" }}>⚠️ {mapping.unmapped} adresse(s) sans module correspondant</Typography>
+                )}
+              </Stack>
+            )}
             <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
               <TextField select size="small" label="Mode" value={importMode} onChange={(e) => setImportMode(e.target.value)} sx={{ minWidth: 220 }}>
                 <MenuItem value="append">Ajouter à la liste existante</MenuItem>
                 <MenuItem value="replace">Remplacer toute la liste</MenuItem>
               </TextField>
               <Button variant="contained" color="success" onClick={confirmImport}>✅ Confirmer l&apos;import</Button>
-              <Button color="inherit" onClick={() => { setRawImport(null); setIoSheets(null); setIoSheet(""); setImportName(""); }}>Annuler</Button>
+              <Button color="inherit" onClick={() => { setRawImport(null); setIoSheets(null); setSheetAutomate({}); setImportName(""); }}>Annuler</Button>
             </Stack>
           </Stack>
         )}

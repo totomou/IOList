@@ -20,8 +20,9 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - Saisie, compteurs par type, filtres, export CSV.
 - **Import de listes brutes** (format EPLAN positionnel) → signaux (type déduit de l'adresse).
 - **Import « IO List » Clauger** (.xlsm, feuilles « I-O PLC… ») détecté automatiquement : type depuis la
-  colonne « Spare » (DI/DO/AI/AO, ® = réserve), tag/description/adresse/commentaire, localisation = armoire ;
-  sélecteur de la **feuille (PLC)** à importer.
+  colonne « Spare » (DI/DO/AI/AO, ® = réserve), tag/description/adresse/commentaire, localisation = armoire.
+  Toutes les feuilles sont importées, **chaque feuille = un automate distinct** (mappage feuille → automate,
+  rattachement par adresse dans le périmètre de l'automate → pas de collision entre PLC).
 - **Bouton « Télécharger un modèle »** (.xlsx) au bon format d'import (en‑tête + exemples ignorés à la relecture).
 - **Rattachement par adresse à l'import** : chaque signal importé récupère `rack / slot / voie / carte_id`
   du module dont l'adresse correspond (sélecteur d'automate cible si plusieurs). Compteurs « rattachés / non rattachés ».
