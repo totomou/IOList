@@ -48,18 +48,20 @@ export default function ListeEsPage() {
   }, []);
   React.useEffect(() => { load(); }, [load]);
 
-  const automates = racks.filter((r) => r.type === "principal");
+  const automates = React.useMemo(() => racks.filter((r) => r.type === "principal"), [racks]);
   React.useEffect(() => {
     if (!importAutomate && automates.length) setImportAutomate(automates[0].id);
   }, [automates, importAutomate]);
 
-  // Par défaut : chaque feuille IO List → un automate distinct (dans l'ordre).
+  // Par défaut : chaque feuille IO List → un automate distinct (dans l'ordre). Initialisé une seule
+  // fois par feuille (clé absente) pour éviter toute boucle de rendu.
   React.useEffect(() => {
     if (!ioSheets) return;
     setSheetAutomate((prev) => {
+      let changed = false;
       const next = { ...prev };
-      ioSheets.forEach((s, i) => { if (!next[s.name]) next[s.name] = automates[i]?.id || automates[0]?.id || ""; });
-      return next;
+      ioSheets.forEach((s, i) => { if (!(s.name in next)) { next[s.name] = automates[i]?.id || automates[0]?.id || ""; changed = true; } });
+      return changed ? next : prev;
     });
   }, [ioSheets, automates]);
 
