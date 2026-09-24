@@ -52,8 +52,10 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - Suppression carte / extension / **automate (cascade sur ses extensions)**.
 
 ## Plan IP
-- Vue résumant les équipements réseau (CPU / tête de station / switch) avec **IP & MAC éditables**.
-- **Export .xlsx** au format « IP Plan + Networks ».
+- Vue résumant les équipements réseau (CPU / tête de station / switch / IHM) avec **IP & MAC éditables**.
+- **IHM autonomes** (indépendantes des automates) : ajout depuis le catalogue (type HMI) + nom ; une
+  **interface IP par carte réseau** (nb_voies du catalogue). Enregistrées par projet (`equipements.json`).
+- **Export .xlsx** au format « IP Plan + Networks » (inclut les IHM).
 
 ## Génération de code
 - **Siemens TIA** : bloc **SCL** (DB IX/IW/QX/QW + fonctions **`Assign_*`**, réserves `Sp…`) et

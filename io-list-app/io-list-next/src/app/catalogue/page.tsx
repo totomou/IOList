@@ -255,7 +255,7 @@ export default function CataloguePage() {
               onChange={(e) => setF("type", e.target.value)} sx={{ minWidth: 170 }}>
               {TYPES_CARTES.map((t) => <MenuItem key={t} value={t}>{TYPE_LABELS[t]}</MenuItem>)}
             </TextField>
-            <TextField label="Voies" size="small" type="number" value={form.nb_voies} onChange={(e) => setF("nb_voies", e.target.value)} />
+            <TextField label={form.type === "HMI" ? "Cartes réseau" : "Voies"} size="small" type="number" value={form.nb_voies} onChange={(e) => setF("nb_voies", e.target.value)} />
             <TextField label="Tension" size="small" value={form.tension} onChange={(e) => setF("tension", e.target.value)} />
           </Stack>
           <TextField label="Description" size="small" multiline rows={2} value={form.description} onChange={(e) => setF("description", e.target.value)} />

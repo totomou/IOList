@@ -22,7 +22,7 @@ export const DATA_DIR = resolveDataDir();
 const PROJECTS_DIR = path.join(DATA_DIR, "projects");
 const INDEX_PATH = path.join(DATA_DIR, "projects.json");
 /** Fichiers spécifiques à un projet (le reste — catalogue — est partagé à la racine). */
-export const PROJECT_FILES = new Set(["rack.json", "es_list.json", "logs.json", "panier.json"]);
+export const PROJECT_FILES = new Set(["rack.json", "es_list.json", "logs.json", "panier.json", "equipements.json"]);
 
 function newId(): string {
   return "P" + Math.random().toString(36).substring(2, 8).toUpperCase();

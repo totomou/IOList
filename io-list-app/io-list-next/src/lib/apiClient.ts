@@ -1,5 +1,5 @@
 // Client API côté navigateur — port de public/js/api.js
-import type { Carte, Rack, Signal, LogEntry, Project, ProjectsIndex, ProjectBundle, PanierItem } from "./domain";
+import type { Carte, Rack, Signal, LogEntry, Project, ProjectsIndex, ProjectBundle, PanierItem, Equipement } from "./domain";
 
 async function jget<T>(url: string): Promise<T> {
   const r = await fetch(url, { cache: "no-store" });
@@ -69,6 +69,10 @@ export const API = {
   // Panier
   getPanier: () => jget<PanierItem[]>("/api/panier"),
   savePanier: (items: PanierItem[]) => jsend<{ success: boolean; count: number }>("/api/panier", "PUT", { items }),
+
+  // Équipements autonomes (IHM…)
+  getEquipements: () => jget<Equipement[]>("/api/equipements"),
+  saveEquipements: (equipements: Equipement[]) => jsend<{ success: boolean; count: number }>("/api/equipements", "PUT", { equipements }),
 
   // Logs
   getLogs: (params: Record<string, string | number> = {}) => {

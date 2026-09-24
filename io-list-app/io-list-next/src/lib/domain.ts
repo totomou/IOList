@@ -111,6 +111,15 @@ export interface PanierItem {
   prixUnitaireAchat: number;
 }
 
+/** Équipement réseau autonome (ex. IHM) — indépendant des automates. */
+export interface Equipement {
+  id: string;
+  carte_id: string;  // référence catalogue (type HMI…)
+  nom: string;
+  /** Une entrée par carte réseau de l'équipement (nb_voies du catalogue). */
+  interfaces: { ip: string; mac: string }[];
+}
+
 export type LogNiveau = "INFO" | "SUCCESS" | "WARNING" | "ERROR";
 
 export interface LogEntry {
