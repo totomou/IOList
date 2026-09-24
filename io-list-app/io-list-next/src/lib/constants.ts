@@ -4,20 +4,20 @@ export const TYPES_CARTES = [
   "TOR_E", "TOR_S", "ANA_E", "ANA_S",
   "CPU", "ALIMENTATION", "COUPLEUR",
   "COM_PROFINET", "COM_MODBUS", "COM_ETHERNET",
-  "SWITCH", "IO_LINK",
+  "SWITCH", "HMI", "IO_LINK",
 ] as const;
 
 export const TYPES_ES = ["TOR_E", "TOR_S", "ANA_E", "ANA_S"] as const;
 
 export const TYPES_INFRA = [
   "CPU", "ALIMENTATION", "COUPLEUR", "COM_PROFINET",
-  "COM_MODBUS", "COM_ETHERNET", "SWITCH", "IO_LINK",
+  "COM_MODBUS", "COM_ETHERNET", "SWITCH", "HMI", "IO_LINK",
 ] as const;
 
 export const MARQUES = ["Siemens", "Schneider", "Wago"] as const;
 
-// Types d'équipements qui portent une adresse IP (CPU, tête de station, switch)
-export const IP_TYPES = ["CPU", "COUPLEUR", "SWITCH"] as const;
+// Types d'équipements qui portent une adresse IP (CPU, tête de station, switch, IHM)
+export const IP_TYPES = ["CPU", "COUPLEUR", "SWITCH", "HMI"] as const;
 export const isIpType = (t: string) => (IP_TYPES as readonly string[]).includes(t);
 
 export function protocoleForMarque(marque?: string): string {
@@ -38,14 +38,14 @@ export const TYPE_LABELS: Record<string, string> = {
   CPU: "🎛️ CPU", ALIMENTATION: "⚡ Alim.",
   COUPLEUR: "🔗 Tête station", COM_PROFINET: "🌐 PROFINET",
   COM_MODBUS: "🔌 Modbus", COM_ETHERNET: "🔷 Ethernet",
-  SWITCH: "🔀 Switch", IO_LINK: "🔶 IO-Link",
+  SWITCH: "🔀 Switch", HMI: "🖥️ IHM", IO_LINK: "🔶 IO-Link",
 };
 
 export const TYPE_LABELS_COURT: Record<string, string> = {
   TOR_E: "DI", TOR_S: "DO", ANA_E: "AI", ANA_S: "AO",
   CPU: "CPU", ALIMENTATION: "Alim.", COUPLEUR: "Tête station",
   COM_PROFINET: "CP PROFINET", COM_MODBUS: "CP Modbus",
-  COM_ETHERNET: "CP Ethernet", SWITCH: "Switch", IO_LINK: "IO-Link",
+  COM_ETHERNET: "CP Ethernet", SWITCH: "Switch", HMI: "IHM", IO_LINK: "IO-Link",
 };
 
 // Couleur par type (pour les badges/chips)
@@ -53,7 +53,7 @@ export const TYPE_COLORS: Record<string, string> = {
   TOR_E: "#2e7d32", TOR_S: "#c62828", ANA_E: "#1565c0", ANA_S: "#e65100",
   CPU: "#37474f", ALIMENTATION: "#6a1b9a", COUPLEUR: "#00838f",
   COM_PROFINET: "#283593", COM_MODBUS: "#4e342e", COM_ETHERNET: "#0277bd",
-  SWITCH: "#455a64", IO_LINK: "#ef6c00",
+  SWITCH: "#455a64", HMI: "#7e57c2", IO_LINK: "#ef6c00",
 };
 
 export function extractCpuShort(desc?: string): string | null {

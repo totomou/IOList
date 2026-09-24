@@ -6,6 +6,7 @@ import type { Carte } from "./domain";
 export function inferType(desc: string): { type: string; voies: number } {
   const d = (desc || "").toUpperCase();
   const num = (re: RegExp) => { const m = d.match(re); return m ? parseInt(m[1]) : 0; };
+  if (/\bIHM\b|\bHMI\b|PANEL|PUPITRE|AFFICHEUR|\bMTP\d|\bKTP\d|\bTP\d{3}/.test(d)) return { type: "HMI", voies: 0 };
   if (/PROCESSEUR|\bCPU\b/.test(d)) return { type: "CPU", voies: 0 };
   if (/\bSWITCH\b/.test(d)) return { type: "SWITCH", voies: 0 };
   if (/CONTROLEUR ETHERNET|COUPLEUR|TETE DE STATION|BUS COUPLER|INTERFACE RESEAU|\bNIM\b/.test(d)) return { type: "COUPLEUR", voies: 0 };

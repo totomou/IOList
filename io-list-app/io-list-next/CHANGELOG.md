@@ -13,6 +13,8 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
   type/voies** depuis la description et **déduplication** par code article.
 - Familles Schneider dont **STB (Advantys)** ; règles : `BMX…`→M340, `STB…`→STB, `STBNI…`→tête de station.
 - Édition d'une carte en place (route `PUT /api/catalogue/[id]`, `id` conservé).
+- Nouveau type de carte **HMI (IHM)** — libellé « 🖥️ IHM », porte une **IP** (Plan IP), inféré à l'import
+  d'extraction (PANEL / IHM / MTP… → HMI).
 - **Bouton « Nettoyer les doublons »** (même référence + code article) : garde le 1ᵉʳ exemplaire et
   **réaffecte les `carte_id`** dans tous les projets (racks + signaux) avant suppression.
 
