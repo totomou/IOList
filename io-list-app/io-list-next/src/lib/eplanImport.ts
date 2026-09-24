@@ -55,26 +55,36 @@ export function parseEplanRows(rows: unknown[][]): ImportedSignal[] {
 const IOLIST_TYPE: Record<string, EsType> = { DI: "TOR_E", DO: "TOR_S", AI: "ANA_E", AO: "ANA_S" };
 const lc = (v: unknown) => String(v ?? "").trim().toLowerCase();
 
+// En-tête d'adresse : accepte « Address » et la faute « Adress » (un seul d).
+const isAddrHeader = (c: unknown) => /^add?ress$/.test(lc(c));
+
 /**
- * Parse une feuille au format « IO List » (modèle Clauger .xlsm : feuilles « I-O PLC… »).
- * En-tête attendu : colonnes « Address », « Item », « Description », « Chanel », « Commentaire »,
- * et une colonne (intitulée « Spare ») portant le type DI/DO/AI/AO — le suffixe « ® » = réserve.
+ * Parse une feuille au format « IO List » (modèle Clauger .xlsm). Tolérant aux variantes :
+ * en-têtes « Address »/« Adress », colonne « Location » (localisation par signal) ou titre
+ * « ARMOIRE … » en repli, commentaire depuis « Commentaire »/« Remarks », en-têtes répétés par bloc.
+ * Le type vient de la colonne « Spare » (DI/DO/AI/AO, suffixe « ® » = réserve).
  * Retourne [] si la feuille n'a pas cet en-tête (permet la détection du format).
  */
 export function parseIoList(rows: unknown[][]): ImportedSignal[] {
   if (!rows?.length) return [];
-  const h = rows.findIndex((r) => Array.isArray(r) && r.some((c) => lc(c) === "address") && r.some((c) => lc(c) === "item"));
+  const h = rows.findIndex((r) => Array.isArray(r) && r.some(isAddrHeader) && r.some((c) => lc(c) === "item"));
   if (h < 0) return [];
   const header = (rows[h] as unknown[]).map(lc);
-  const at = (label: string) => header.indexOf(label);
-  const cChan = at("chanel"), cAddr = at("address"), cItem = at("item"), cDesc = at("description"), cType = at("spare"), cCom = at("commentaire");
+  const at = (...labels: string[]) => { for (const l of labels) { const i = header.indexOf(l); if (i >= 0) return i; } return -1; };
+  const cChan = at("chanel", "channel");
+  const cAddr = header.findIndex(isAddrHeader);
+  const cItem = at("item");
+  const cDesc = at("description");
+  const cType = at("spare");
+  const cLoc = at("location", "localisation");
+  const cCom = at("commentaire", "remarks", "remarque", "remarques");
   if (cAddr < 0 || cType < 0) return [];
-  // Localisation = titre « ARMOIRE … » de la feuille (sinon vide).
-  let loc = "";
-  for (const r of rows) {
+  // Localisation de repli = titre « ARMOIRE … » (si pas de colonne Location).
+  let armoire = "";
+  if (cLoc < 0) for (const r of rows) {
     if (!Array.isArray(r)) continue;
     const cell = r.find((c) => /^armoire\b/i.test(String(c ?? "").trim()));
-    if (cell) { loc = String(cell).trim(); break; }
+    if (cell) { armoire = String(cell).trim(); break; }
   }
   const out: ImportedSignal[] = [];
   for (let i = h + 1; i < rows.length; i++) {
@@ -82,7 +92,7 @@ export function parseIoList(rows: unknown[][]): ImportedSignal[] {
     if (!Array.isArray(r)) continue;
     const raw = String(r[cType] ?? "").trim();
     const type = IOLIST_TYPE[raw.replace(/®/g, "").trim().toUpperCase()];
-    if (!type) continue; // ignore SW, ASI, IO_Lk, lignes de récap…
+    if (!type) continue; // ignore SW, ASI, IO_Lk, en-têtes répétés, lignes de récap…
     const adresse = String(r[cAddr] ?? "").trim();
     if (!adresse) continue;
     const chan = cChan >= 0 ? String(r[cChan] ?? "") : "";
@@ -92,7 +102,7 @@ export function parseIoList(rows: unknown[][]): ImportedSignal[] {
       description: String(r[cDesc] ?? "").trim(),
       type,
       adresse,
-      localisation: loc,
+      localisation: cLoc >= 0 ? String(r[cLoc] ?? "").trim() : armoire,
       commentaire: cCom >= 0 ? String(r[cCom] ?? "").trim() : "",
       voie: voie ? parseInt(voie[1]) : 0,
       rack: 0,
