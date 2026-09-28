@@ -1,4 +1,4 @@
-// Export de la structure I/O PLC au format « IO List » Clauger (modèle 7210), avec mise en forme.
+// Export de la structure I/O PLC au format « IO List » Clauger (modèle 7210), mise en forme exacte.
 // Colonnes : Card type | Chanel | Address | Item | Description | Brand | Hardware | Spare(type).
 // (colonnes Test elec / Type de cable / Accessoire / Commentaire / Métré / Module retirées)
 import * as XLSX from "xlsx-js-style";
@@ -6,7 +6,6 @@ import type { Carte, Rack, Signal, Slot } from "./domain";
 import { buildAddressMap, addrKey } from "./addressing";
 
 const SHORT: Record<string, string> = { TOR_E: "DI", TOR_S: "DO", ANA_E: "AI", ANA_S: "AO" };
-const TYPE_FILL: Record<string, string> = { DI: "2E7D32", DO: "C62828", AI: "1565C0", AO: "E65100" };
 
 function slotInfo(slot: Slot, catalogue: Carte[]): { type: string; nb: number } {
   if (slot.virtuel) return { type: slot.type_virtuel || "", nb: slot.nb_voies_virtuel || 0 };
@@ -14,19 +13,21 @@ function slotInfo(slot: Slot, catalogue: Carte[]): { type: string; nb: number } 
   return { type: c?.type || "", nb: c?.nb_voies || 0 };
 }
 
-// ─── styles ───
-const THIN = { style: "thin", color: { rgb: "9AA7B0" } };
+// ─── Styles exacts relevés du modèle 7210 ───
+const font = (bold = false, sz = 10) => ({ name: "Arial", sz, bold, color: { rgb: "000000" } });
+const THIN = { style: "thin", color: { rgb: "000000" } };
 const BOX = { top: THIN, bottom: THIN, left: THIN, right: THIN };
-const titleStyle = { font: { bold: true, sz: 13, color: { rgb: "FFFFFF" } }, fill: { patternType: "solid", fgColor: { rgb: "263238" } }, alignment: { horizontal: "left", vertical: "center" } };
-const sumHeadStyle = { font: { bold: true, sz: 11 }, fill: { patternType: "solid", fgColor: { rgb: "CFD8DC" } }, alignment: { horizontal: "center", vertical: "center" }, border: BOX };
-const sumCellStyle = (n = false) => ({ font: { sz: 10, bold: n }, alignment: { horizontal: "center", vertical: "center" }, border: BOX, ...(n ? { numFmt: "0%" } : {}) });
-const headStyle = { font: { bold: true, sz: 11, color: { rgb: "FFFFFF" } }, fill: { patternType: "solid", fgColor: { rgb: "37474F" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: BOX };
-const cellStyle = (opts: { center?: boolean; bold?: boolean; mono?: boolean } = {}) => ({
-  font: { sz: 10, bold: !!opts.bold, ...(opts.mono ? { name: "Consolas" } : {}) },
-  alignment: { horizontal: opts.center ? "center" : "left", vertical: "center", wrapText: false },
-  border: BOX,
-});
-const typeCellStyle = (short: string) => ({ font: { bold: true, sz: 10, color: { rgb: "FFFFFF" } }, fill: { patternType: "solid", fgColor: { rgb: TYPE_FILL[short] || "607D8B" } }, alignment: { horizontal: "center", vertical: "center" }, border: BOX });
+const C = { horizontal: "center", vertical: "center", wrapText: false };
+const GREY = { patternType: "solid", fgColor: { rgb: "BFBFBF" } };
+
+const S_TITLE = { font: font(true, 12), alignment: { horizontal: "left", vertical: "center" } };
+const S_SUMHEAD = { font: font(true), fill: GREY, alignment: C, border: BOX };
+const S_SUMLABEL = { font: font(true), alignment: { horizontal: "right", vertical: "center" }, border: BOX };
+const S_SUMCELL = { font: font(false), alignment: C, border: BOX };
+const S_SUMPCT = { font: font(false), alignment: C, border: BOX, numFmt: "0%" };
+const S_HEAD = { font: font(true), fill: GREY, alignment: { ...C, wrapText: true }, border: BOX };
+const S_CELL = { font: font(false), alignment: C, border: BOX };
+const S_BOLD = { font: font(true), alignment: C, border: BOX };
 
 /** Construit le classeur .xlsx (bytes) au format 7210 mis en forme. `null` s'il n'y a aucun automate. */
 export function buildIoListArrayBuffer(racks: Rack[], catalogue: Carte[], signaux: Signal[]): ArrayBuffer | null {
@@ -44,32 +45,29 @@ export function buildIoListArrayBuffer(racks: Rack[], catalogue: Carte[], signau
     const ws: Record<string, unknown> = {};
     const merges: { s: { r: number; c: number }; e: { r: number; c: number } }[] = [];
     let maxR = 0;
-    const NC = 8; // colonnes A(0)..I(8) : A marge + B..I
+    const NC = 8; // A(0)..I(8)
     const put = (r: number, c: number, v: string | number, s: object, num = false) => {
       ws[XLSX.utils.encode_cell({ r, c })] = { v, t: num ? "n" : "s", s };
       if (r > maxR) maxR = r;
     };
-    const blank = (r: number, c: number, s: object) => put(r, c, "", s);
 
     let R = 0;
     // Titre
-    put(R, 0, `PLC0${idx + 1} : ${p.nom}`, titleStyle);
-    for (let c = 1; c <= NC; c++) blank(R, c, titleStyle);
-    merges.push({ s: { r: R, c: 0 }, e: { r: R, c: NC } });
-    R += 2;
+    put(R, 0, `PLC0${idx + 1} : ${p.nom}`, S_TITLE);
+    R += 1;
 
     // Récap
     const total: Record<string, number> = { TOR_E: 0, TOR_S: 0, ANA_E: 0, ANA_S: 0 };
     const used: Record<string, number> = { TOR_E: 0, TOR_S: 0, ANA_E: 0, ANA_S: 0 };
     autoRacks.forEach((r) => r.slots.forEach((slot) => { const i = slotInfo(slot, catalogue); if (total[i.type] !== undefined) total[i.type] += i.nb; }));
     sig.forEach((s) => { if (used[s.type] !== undefined && !s.reserve && s.tag && s.tag.trim()) used[s.type]++; });
-    ["Type", "Total", "Used", "Spare"].forEach((h, i) => put(R, 1 + i, h, sumHeadStyle));
+    ["Type", "Total", "Used", "Spare"].forEach((h, i) => put(R, 1 + i, h, S_SUMHEAD));
     R++;
     const sumLine = (label: string, t: number, u: number) => {
-      put(R, 1, label, sumCellStyle());
-      put(R, 2, t, sumCellStyle(), true);
-      put(R, 3, u, sumCellStyle(), true);
-      put(R, 4, t ? (t - u) / t : 0, sumCellStyle(true), true);
+      put(R, 1, label, S_SUMLABEL);
+      put(R, 2, t, S_SUMCELL, true);
+      put(R, 3, u, S_SUMCELL, true);
+      put(R, 4, t ? (t - u) / t : 0, S_SUMPCT, true);
       R++;
     };
     sumLine("DI", total.TOR_E, used.TOR_E);
@@ -79,8 +77,7 @@ export function buildIoListArrayBuffer(racks: Rack[], catalogue: Carte[], signau
     R += 1;
 
     // En-tête du tableau
-    const HEAD = ["Card type", "Chanel", "Address", "Item", "Description", "Brand", "Hardware", "Spare"];
-    HEAD.forEach((h, i) => put(R, 1 + i, h, headStyle));
+    ["Card type", "Chanel", "Address", "Item", "Description", "Brand", "Hardware", "Spare"].forEach((h, i) => put(R, 1 + i, h, S_HEAD));
     R++;
 
     // Blocs de cartes
@@ -94,25 +91,23 @@ export function buildIoListArrayBuffer(racks: Rack[], catalogue: Carte[], signau
         const s = sig.find((x) => x.rack === rack.numero && x.slot === si && x.voie === v);
         const tag = (s?.tag || "").trim();
         const reserve = !tag || !!s?.reserve;
-        blank(R, 1, cellStyle({ center: true, bold: true }));       // Card type (fusionné plus bas)
-        put(R, 2, `Ch. ${v}`, cellStyle({ center: true }));
-        put(R, 3, addr[addrKey(rack.numero, si, v)] || "", cellStyle({ center: true, mono: true }));
-        put(R, 4, tag, cellStyle({ bold: true }));
-        put(R, 5, s?.description || "", cellStyle());
-        put(R, 6, card?.marque || "", cellStyle());
-        put(R, 7, card?.reference || "", cellStyle({ mono: true }));
-        put(R, 8, short + (reserve ? "®" : ""), typeCellStyle(short));
+        put(R, 1, "", S_BOLD);                              // Card type (rempli/fusionné ci-dessous)
+        put(R, 2, `Ch. ${v}`, S_CELL);
+        put(R, 3, addr[addrKey(rack.numero, si, v)] || "", S_CELL);
+        put(R, 4, tag, S_CELL);
+        put(R, 5, s?.description || "", S_CELL);
+        put(R, 6, card?.marque || "", S_CELL);
+        put(R, 7, card?.reference || "", S_BOLD);
+        put(R, 8, short + (reserve ? "®" : ""), S_CELL);
         R++;
       }
-      // Card type sur la 1re ligne + fusion verticale du bloc
-      ws[XLSX.utils.encode_cell({ r: blockStart, c: 1 })] = { v: `${info.nb}${short}`, t: "s", s: cellStyle({ center: true, bold: true }) };
+      ws[XLSX.utils.encode_cell({ r: blockStart, c: 1 })] = { v: `${info.nb}${short}`, t: "s", s: S_BOLD };
       if (info.nb > 1) merges.push({ s: { r: blockStart, c: 1 }, e: { r: R - 1, c: 1 } });
     }));
 
     ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: NC } });
-    ws["!cols"] = [{ wch: 3 }, { wch: 12 }, { wch: 8 }, { wch: 16 }, { wch: 30 }, { wch: 50 }, { wch: 20 }, { wch: 24 }, { wch: 10 }];
+    ws["!cols"] = [3.09, 16.82, 12.82, 20.73, 31.27, 96.36, 53.09, 26.09, 13.27].map((wch) => ({ wch }));
     ws["!merges"] = merges;
-    ws["!freeze"] = undefined;
     XLSX.utils.book_append_sheet(wb, ws, `I-O PLC${idx + 1}`.slice(0, 31));
   });
 
