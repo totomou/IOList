@@ -50,8 +50,10 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - Champ **IP** (et **MAC**) par équipement (CPU / tête de station / switch).
 - Icône automate (puce) au lieu d'un ordinateur.
 - Suppression carte / extension / **automate (cascade sur ses extensions)**.
-- **Export .xlsx** au format « IO List » Clauger (modèle 7210) : une feuille par automate, bandeau récap
-  (DI/DO/AI/AO), en-tête et un bloc par carte (toutes les voies, type + ® pour les réserves) — inverse de l'import.
+- **Export .xlsx** au format « IO List » Clauger (modèle 7210), **avec mise en forme** (via `xlsx-js-style` :
+  titre, bandeau récap DI/DO/AI/AO, en-tête coloré, bordures, largeurs de colonnes, type coloré + ® pour les
+  réserves, fusion verticale du « Card type » par bloc). Colonnes Test elec / cable / Accessoire / Commentaire /
+  Métré / Module retirées. Boutons dans la barre I/O PLC et dans le Bilan de l'automate.
 
 ## Plan IP
 - Vue résumant les équipements réseau (CPU / tête de station / switch / IHM) avec **IP & MAC éditables**.

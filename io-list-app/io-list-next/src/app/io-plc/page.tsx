@@ -15,8 +15,7 @@ import { API } from "@/lib/apiClient";
 import type { Carte, Rack, Signal } from "@/lib/domain";
 import { TYPES_ES, TYPE_LABELS, extractCpuShort } from "@/lib/constants";
 import { buildAddressMap, rackBase, rackAutoStart } from "@/lib/addressing";
-import { buildIoListSheets } from "@/lib/ioListExport";
-import * as XLSX from "xlsx";
+import { buildIoListArrayBuffer } from "@/lib/ioListExport";
 import HardwareTree from "@/components/io-plc/HardwareTree";
 import CardDetail from "@/components/io-plc/CardDetail";
 import AddRackDialog, { type RackDialogMode } from "@/components/io-plc/AddRackDialog";
@@ -95,16 +94,13 @@ export default function IoPlcPage() {
   };
 
   const exportXlsx = () => {
-    const sheets = buildIoListSheets(racks, catalogue, signaux);
-    if (!sheets.length) { toast("Aucun automate à exporter", "info"); return; }
-    const wb = XLSX.utils.book_new();
-    sheets.forEach((s) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s.rows), s.name.slice(0, 31)));
-    const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
+    const buf = buildIoListArrayBuffer(racks, catalogue, signaux);
+    if (!buf) { toast("Aucun automate à exporter", "info"); return; }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     a.download = "IO_List.xlsx";
     a.click();
-    toast(`Export : ${sheets.length} automate(s)`, "success");
+    toast("Export IO List (.xlsx)", "success");
   };
 
   const deleteExtension = async (id: string) => {
