@@ -15,6 +15,8 @@ import { API } from "@/lib/apiClient";
 import type { Carte, Rack, Signal } from "@/lib/domain";
 import { TYPES_ES, TYPE_LABELS, extractCpuShort } from "@/lib/constants";
 import { buildAddressMap, rackBase, rackAutoStart } from "@/lib/addressing";
+import { buildIoListSheets } from "@/lib/ioListExport";
+import * as XLSX from "xlsx";
 import HardwareTree from "@/components/io-plc/HardwareTree";
 import CardDetail from "@/components/io-plc/CardDetail";
 import AddRackDialog, { type RackDialogMode } from "@/components/io-plc/AddRackDialog";
@@ -92,6 +94,19 @@ export default function IoPlcPage() {
     setAddCardOpen(true);
   };
 
+  const exportXlsx = () => {
+    const sheets = buildIoListSheets(racks, catalogue, signaux);
+    if (!sheets.length) { toast("Aucun automate à exporter", "info"); return; }
+    const wb = XLSX.utils.book_new();
+    sheets.forEach((s) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s.rows), s.name.slice(0, 31)));
+    const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    a.download = "IO_List.xlsx";
+    a.click();
+    toast(`Export : ${sheets.length} automate(s)`, "success");
+  };
+
   const deleteExtension = async (id: string) => {
     await API.deleteRack(id);
     setSelectedExtension(null);
@@ -129,6 +144,7 @@ export default function IoPlcPage() {
             <Button size="small" variant="contained" onClick={openAutomateDialog}>🎛️ + Automate</Button>
             <Button size="small" variant="outlined" onClick={openExtensionDialog}>🟧 + Armoire</Button>
             <Button size="small" variant="contained" color="success" onClick={onAddCardClick}>+ Carte</Button>
+            <Button size="small" variant="outlined" onClick={exportXlsx} disabled={!hasAutomate}>📥 Export .xlsx</Button>
           </Stack>
         </Box>
         <Box sx={{ p: 1, overflow: "auto", flex: 1 }}>
