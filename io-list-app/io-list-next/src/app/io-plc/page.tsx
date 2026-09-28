@@ -166,7 +166,7 @@ export default function IoPlcPage() {
             onReload={load} onDelete={() => deleteExtension(extensionSel.id)}
           />
         ) : selectedAutomate && automateSel ? (
-          <BilanAutomate automate={automateSel} racks={bilanRacks} catalogue={catalogue} signaux={signaux} onReload={load} onDelete={() => deleteAutomate(automateSel)} />
+          <BilanAutomate automate={automateSel} racks={bilanRacks} catalogue={catalogue} signaux={signaux} onReload={load} onExport={exportXlsx} onDelete={() => deleteAutomate(automateSel)} />
         ) : rack && selectedSlot !== null ? (
           <CardDetail
             rack={rack} slotIndex={selectedSlot} catalogue={catalogue} signaux={signaux}
@@ -199,7 +199,7 @@ export default function IoPlcPage() {
   );
 }
 
-function BilanAutomate({ automate, racks, catalogue, signaux, onReload, onDelete }: { automate: Rack; racks: Rack[]; catalogue: Carte[]; signaux: Signal[]; onReload: () => void; onDelete: () => void }) {
+function BilanAutomate({ automate, racks, catalogue, signaux, onReload, onExport, onDelete }: { automate: Rack; racks: Rack[]; catalogue: Carte[]; signaux: Signal[]; onReload: () => void; onExport: () => void; onDelete: () => void }) {
   const cpu0 = automate.slots[0] ? catalogue.find((c) => c.id === automate.slots[0].carte_id) : null;
   const nomCpu = (cpu0 && extractCpuShort(cpu0.description)) || "PLC";
   const rackNums = new Set(racks.map((r) => r.numero));
@@ -222,9 +222,12 @@ function BilanAutomate({ automate, racks, catalogue, signaux, onReload, onDelete
             {racks.length} armoire(s) : {racks.map((r) => r.nom).join(", ")}
           </Typography>
         </Box>
-        <Button variant="contained" color="error" size="small" onClick={onDelete} sx={{ flexShrink: 0 }}>
-          🗑️ Supprimer l&apos;automate
-        </Button>
+        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+          <Button variant="contained" size="small" onClick={onExport}>📥 Export .xlsx</Button>
+          <Button variant="contained" color="error" size="small" onClick={onDelete}>
+            🗑️ Supprimer l&apos;automate
+          </Button>
+        </Stack>
       </Stack>
       <Paper variant="outlined" sx={{ maxWidth: 560 }}>
         <Table size="small">
