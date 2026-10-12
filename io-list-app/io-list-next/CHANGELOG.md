@@ -50,8 +50,9 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - **Rattachement par adresse à l'import** : chaque signal importé récupère `rack / slot / voie / carte_id`
   du module dont l'adresse correspond (sélecteur d'automate cible si plusieurs). Compteurs « rattachés / non rattachés ».
 - **Colonnes Rack / Slot / Voie éditables** dans le tableau (recalcule la carte d'après la position).
-- **Conflits surlignés** (deux signaux sur le même canal, ou même adresse même non rattachés) + compteur +
-  filtre **« Conflits seulement »**.
+- **Conflits surlignés** (deux signaux sur le même canal, ou même adresse) + compteur + filtre
+  **« Conflits seulement »**. Les adresses sont comparées **par automate** : une même adresse sur deux
+  automates différents (espaces d'adresses séparés) n'est **pas** un conflit.
 
 ## I/O PLC (structure matérielle)
 - Arbre **automate → armoire principale → cartes**, extensions imbriquées, drag & drop des slots (corrigé).

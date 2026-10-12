@@ -85,9 +85,18 @@ export default function ListeEsPage() {
   TYPES_ES.forEach((t) => (stats[t] = { used: 0, reserve: 0 }));
   signaux.forEach((s) => { if (stats[s.type]) { if (s.reserve) stats[s.type].reserve++; else stats[s.type].used++; } });
 
-  // Conflits : deux signaux qui vise­raient le même canal.
+  // Rack (numéro) → automate propriétaire (principal : son id ; extension : automate_id).
+  // Chaque automate a son propre espace d'adresses → les conflits d'adresse sont évalués par automate.
+  const rackToAutomate = React.useMemo(() => {
+    const m = new Map<number, string>();
+    for (const r of racks) m.set(r.numero, r.type === "principal" ? r.id : (r.automate_id || ""));
+    return m;
+  }, [racks]);
+
+  // Conflits : deux signaux qui viseraient le même canal.
   //  - signaux placés (avec carte) : même rack/slot/voie
-  //  - tous les signaux (y compris non rattachés) : même adresse (ex. doublons d'import)
+  //  - signaux d'un même automate : même adresse (ex. doublons d'import). Les adresses identiques
+  //    sur des automates DIFFÉRENTS ne sont pas en conflit (espaces d'adresses séparés).
   const conflictIds = React.useMemo(() => {
     const byPos: Record<string, string[]> = {};
     const byAddr: Record<string, string[]> = {};
@@ -97,13 +106,16 @@ export default function ListeEsPage() {
         (byPos[k] ??= []).push(s.id);
       }
       const a = normalizeAdresse(s.adresse || "");
-      if (a) (byAddr[a] ??= []).push(s.id);
+      if (a) {
+        const auto = rackToAutomate.get(s.rack) ?? "";
+        (byAddr[`${auto}::${a}`] ??= []).push(s.id);
+      }
     }
     const ids = new Set<string>();
     for (const arr of Object.values(byPos)) if (arr.length > 1) arr.forEach((id) => ids.add(id));
     for (const arr of Object.values(byAddr)) if (arr.length > 1) arr.forEach((id) => ids.add(id));
     return ids;
-  }, [signaux]);
+  }, [signaux, rackToAutomate]);
   const isConflict = (s: Signal) => conflictIds.has(s.id);
   const nbConflicts = conflictIds.size;
 
@@ -265,7 +277,7 @@ export default function ListeEsPage() {
           <Typography variant="h2" gutterBottom>Signaux ({liste.length} / {signaux.length})</Typography>
           {nbConflicts > 0 && (
             <Typography variant="body2" sx={{ color: "error.main", fontWeight: 600 }}>
-              ⚠️ {nbConflicts} signal(aux) en conflit d&apos;adresse (même rack/slot/voie)
+              ⚠️ {nbConflicts} signal(aux) en conflit (même canal, ou même adresse au sein d&apos;un automate)
             </Typography>
           )}
         </Stack>
