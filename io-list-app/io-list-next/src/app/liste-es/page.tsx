@@ -85,18 +85,30 @@ export default function ListeEsPage() {
   TYPES_ES.forEach((t) => (stats[t] = { used: 0, reserve: 0 }));
   signaux.forEach((s) => { if (stats[s.type]) { if (s.reserve) stats[s.type].reserve++; else stats[s.type].used++; } });
 
-  // Rack (numéro) → automate propriétaire (principal : son id ; extension : automate_id).
-  // Chaque automate a son propre espace d'adresses → les conflits d'adresse sont évalués par automate.
-  const rackToAutomate = React.useMemo(() => {
-    const m = new Map<number, string>();
-    for (const r of racks) m.set(r.numero, r.type === "principal" ? r.id : (r.automate_id || ""));
-    return m;
+  // Informations PLC : chaque PLC (automate principal) a sa station principale en rack relatif 0,
+  // ses extensions en racks relatifs 1, 2, … (la numérotation interne reste globale et unique).
+  const plcInfo = React.useMemo(() => {
+    const principals = racks.filter((r) => r.type === "principal").slice().sort((a, b) => a.numero - b.numero);
+    const label = new Map<string, string>();       // principalId -> "PLC1"
+    const plcOfRack = new Map<number, string>();    // numéro global -> principalId
+    const relOfRack = new Map<number, number>();    // numéro global -> rack relatif au PLC
+    const racksOfPlc = new Map<string, number[]>(); // principalId -> [numéros globaux ordonnés]
+    principals.forEach((p, i) => {
+      label.set(p.id, `PLC${i + 1}`);
+      const exts = racks.filter((r) => r.type === "extension" && r.automate_id === p.id).slice().sort((a, b) => a.numero - b.numero);
+      const nums = [p, ...exts].map((r) => r.numero);
+      racksOfPlc.set(p.id, nums);
+      nums.forEach((n, idx) => { plcOfRack.set(n, p.id); relOfRack.set(n, idx); });
+    });
+    return { principals, label, plcOfRack, relOfRack, racksOfPlc };
   }, [racks]);
+
+  const plcIdOf = React.useCallback((rack: number) => plcInfo.plcOfRack.get(rack) ?? plcInfo.principals[0]?.id ?? "", [plcInfo]);
 
   // Conflits : deux signaux qui viseraient le même canal.
   //  - signaux placés (avec carte) : même rack/slot/voie
-  //  - signaux d'un même automate : même adresse (ex. doublons d'import). Les adresses identiques
-  //    sur des automates DIFFÉRENTS ne sont pas en conflit (espaces d'adresses séparés).
+  //  - signaux d'un même PLC : même adresse (ex. doublons d'import). Les adresses identiques
+  //    sur des PLC DIFFÉRENTS ne sont pas en conflit (espaces d'adresses séparés).
   const conflictIds = React.useMemo(() => {
     const byPos: Record<string, string[]> = {};
     const byAddr: Record<string, string[]> = {};
@@ -107,15 +119,15 @@ export default function ListeEsPage() {
       }
       const a = normalizeAdresse(s.adresse || "");
       if (a) {
-        const auto = rackToAutomate.get(s.rack) ?? "";
-        (byAddr[`${auto}::${a}`] ??= []).push(s.id);
+        const plc = plcInfo.plcOfRack.get(s.rack) ?? "";
+        (byAddr[`${plc}::${a}`] ??= []).push(s.id);
       }
     }
     const ids = new Set<string>();
     for (const arr of Object.values(byPos)) if (arr.length > 1) arr.forEach((id) => ids.add(id));
     for (const arr of Object.values(byAddr)) if (arr.length > 1) arr.forEach((id) => ids.add(id));
     return ids;
-  }, [signaux, rackToAutomate]);
+  }, [signaux, plcInfo]);
   const isConflict = (s: Signal) => conflictIds.has(s.id);
   const nbConflicts = conflictIds.size;
 
@@ -126,13 +138,18 @@ export default function ListeEsPage() {
     (!search || (s.tag || "").toLowerCase().includes(search.toLowerCase()) || (s.description || "").toLowerCase().includes(search.toLowerCase()))
   );
 
-  // Édition inline de rack/slot/voie : on persiste et on recalcule la carte d'après la nouvelle position.
+  // Édition inline de PLC / rack / slot / voie : on persiste et on recalcule la carte d'après la position.
+  // La carte n'est rattachée que si l'emplacement cible porte réellement une carte E/S (jamais le CPU).
   const processRowUpdate = async (newRow: Signal) => {
     const rack = Number(newRow.rack) || 0;
     const slot = Number(newRow.slot) || 0;
     const voie = Number(newRow.voie) || 0;
     const targetSlot = racks.find((r) => r.numero === rack)?.slots[slot];
-    const carte_id = targetSlot && !targetSlot.virtuel ? (targetSlot.carte_id || "") : "";
+    let carte_id = "";
+    if (targetSlot && !targetSlot.virtuel && targetSlot.carte_id) {
+      const card = cartes.find((c) => c.id === targetSlot.carte_id);
+      if (card && (TYPES_ES as readonly string[]).includes(card.type)) carte_id = targetSlot.carte_id;
+    }
     const patch = { rack, slot, voie, carte_id };
     await API.updateSignal(newRow.id, patch);
     const updated = { ...newRow, ...patch };
@@ -246,7 +263,17 @@ export default function ListeEsPage() {
     { field: "description", headerName: "Description", flex: 1, minWidth: 180 },
     { field: "type", headerName: "Type", width: 130, valueGetter: (v) => TYPE_LABELS[v as string] || v },
     { field: "localisation", headerName: "Localisation", width: 120 },
-    { field: "rack", headerName: "Rack", type: "number", width: 64, editable: true, align: "center", headerAlign: "center", cellClassName: (p) => (isConflict(p.row) ? "cellConflict" : "") },
+    {
+      field: "plc", headerName: "PLC", width: 80, align: "center", headerAlign: "center", sortable: true,
+      valueGetter: (_v, row) => plcInfo.label.get(plcIdOf(row.rack)) ?? "—",
+      cellClassName: (p) => (isConflict(p.row) ? "cellConflict" : ""),
+    },
+    {
+      // Rack RELATIF au PLC (affichage) : 0 = station principale, 1+ = extensions.
+      field: "rack", headerName: "Rack", type: "number", width: 64, align: "center", headerAlign: "center",
+      valueGetter: (_v, row) => plcInfo.relOfRack.get(row.rack) ?? 0,
+      cellClassName: (p) => (isConflict(p.row) ? "cellConflict" : ""),
+    },
     { field: "slot", headerName: "Slot", type: "number", width: 64, editable: true, align: "center", headerAlign: "center", cellClassName: (p) => (isConflict(p.row) ? "cellConflict" : "") },
     { field: "voie", headerName: "Voie", type: "number", width: 64, editable: true, align: "center", headerAlign: "center", cellClassName: (p) => (isConflict(p.row) ? "cellConflict" : "") },
     { field: "carte", headerName: "Carte", width: 150, valueGetter: (_v, row) => cartes.find((c) => c.id === row.carte_id)?.reference || "—" },
@@ -282,7 +309,8 @@ export default function ListeEsPage() {
           )}
         </Stack>
         <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
-          Double-cliquez une cellule Rack / Slot / Voie pour la modifier.
+          Colonnes <b>PLC</b> et <b>Rack</b> (0 = station principale, 1+ = extensions) relatives à chaque PLC.
+          Double-cliquez une cellule <b>Slot / Voie</b> pour la modifier.
         </Typography>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 2 }}>
           <TextField select label="Type" size="small" value={fType} onChange={(e) => setFType(e.target.value)} sx={{ minWidth: 150 }}>

@@ -52,9 +52,11 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
   Un signal **non rattaché** (structure incomplète) conserve désormais le **rack de son automate cible** au lieu de
   retomber sur le rack 0 → plus de faux conflits d'adresse entre automates différents.
 - **Colonnes Rack / Slot / Voie éditables** dans le tableau (recalcule la carte d'après la position).
+- **Colonne PLC** + **rack relatif au PLC** : chaque signal affiche son PLC (PLC1, PLC2…) et un rack
+  **0 = station principale, 1+ = extensions** propre à chaque PLC (la numérotation interne reste globale).
 - **Conflits surlignés** (deux signaux sur le même canal, ou même adresse) + compteur + filtre
-  **« Conflits seulement »**. Les adresses sont comparées **par automate** : une même adresse sur deux
-  automates différents (espaces d'adresses séparés) n'est **pas** un conflit.
+  **« Conflits seulement »**. Les adresses sont comparées **par PLC** : une même adresse sur deux PLC
+  différents (espaces d'adresses séparés) n'est **pas** un conflit.
 
 ## I/O PLC (structure matérielle)
 - Arbre **automate → armoire principale → cartes**, extensions imbriquées, drag & drop des slots (corrigé).
