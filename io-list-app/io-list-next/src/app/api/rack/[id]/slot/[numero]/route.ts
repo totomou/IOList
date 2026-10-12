@@ -15,6 +15,9 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string; num
   if (n < 0 || n >= rack.slots.length) return NextResponse.json({ error: "Numéro invalide" }, { status: 400 });
   if (body.ip !== undefined) rack.slots[n].ip = body.ip;
   if (body.mac !== undefined) rack.slots[n].mac = body.mac;
+  if (body.produitAssocieRef !== undefined) {
+    rack.slots[n].produitAssocieRef = body.produitAssocieRef ? String(body.produitAssocieRef) : undefined;
+  }
   saveRacks(racks);
   log(`Slot ${n} modifié (${rack.nom})`, "INFO", "rack");
   return NextResponse.json(rack);

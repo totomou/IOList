@@ -20,6 +20,17 @@ export const MARQUES = ["Siemens", "Schneider", "Wago"] as const;
 export const IP_TYPES = ["CPU", "COUPLEUR", "SWITCH", "HMI"] as const;
 export const isIpType = (t: string) => (IP_TYPES as readonly string[]).includes(t);
 
+// Types pouvant porter des produits associés (embases, accessoires) : CPU, têtes de station, cartes E/S
+export const TYPES_AVEC_ASSOCIES = ["CPU", "COUPLEUR", "TOR_E", "TOR_S", "ANA_E", "ANA_S"] as const;
+// Familles dont les cartes E/S n'ont pas d'embase (ex. S7-1200 : modules enfichables directs).
+// L'exclusion ne vise que les types E/S — le CPU (et autres équipements) de ces familles reste éligible.
+export const FAMILLES_SANS_EMBASE_ES = ["S7-1200"] as const;
+export const acceptsAssocies = (carte: { type: string; famille?: string }) => {
+  if (!(TYPES_AVEC_ASSOCIES as readonly string[]).includes(carte.type)) return false;
+  const estES = (TYPES_ES as readonly string[]).includes(carte.type);
+  return !(estES && (FAMILLES_SANS_EMBASE_ES as readonly string[]).includes(carte.famille || ""));
+};
+
 export function protocoleForMarque(marque?: string): string {
   if (marque === "Siemens") return "PROFINET I/O";
   if (marque === "Schneider" || marque === "Wago") return "Modbus TCP/IP";

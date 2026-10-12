@@ -17,7 +17,7 @@ import TableRow from "@mui/material/TableRow";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { API } from "@/lib/apiClient";
 import type { Carte, Rack, PanierItem } from "@/lib/domain";
-import { buildPanierFromRacks, carteToItem, panierCsv } from "@/lib/panier";
+import { buildPanierFromRacks, expandCarteItems, mergeItems, panierCsv } from "@/lib/panier";
 import { extractCardShort } from "@/lib/constants";
 import { useToast } from "@/components/common/ToastProvider";
 import { useConfirm } from "@/components/common/ConfirmProvider";
@@ -38,10 +38,9 @@ export default function PanierPage() {
 
   const addCarte = (card: Carte | null) => {
     if (!card) return;
-    const existing = items.find((it) => it.code_article === (card.code_article || "") && it.reference === (card.reference || ""));
-    if (existing) persist(items.map((it) => it === existing ? { ...it, quantite: it.quantite + 1 } : it));
-    else persist([...items, carteToItem(card)]);
-    toast("Ajouté au panier", "success");
+    const extra = card.produits_associes?.length ? " (+ produit associé)" : "";
+    persist(mergeItems(items, expandCarteItems(card)));
+    toast(`Ajouté au panier${extra}`, "success");
   };
 
   const updateItem = (id: string, patch: Partial<PanierItem>) => setItems((p) => p.map((it) => it.id === id ? { ...it, ...patch } : it));

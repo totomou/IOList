@@ -17,6 +17,17 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
   d'extraction (PANEL / IHM / MTP… → HMI).
 - **Bouton « Nettoyer les doublons »** (même référence + code article) : garde le 1ᵉʳ exemplaire et
   **réaffecte les `carte_id`** dans tous les projets (racks + signaux) avant suppression.
+- **Produits associés** (embases, accessoires) sur les **CPU, têtes de station et cartes E/S** : bouton 🧩
+  par carte (icône + badge du nombre) ouvrant un dialogue — déclaration des embases possibles depuis le
+  catalogue **ou** en référence libre, avec **quantité par carte**.
+  Pour la famille **S7-1200**, seules les **cartes E/S** (modules enfichables directs, sans embase) sont exclues —
+  le **CPU** S7-1200 peut porter des produits associés.
+- **Choix de l'embase par carte posée (I/O PLC)** : le détail d'une carte affiche son **produit associé**
+  (embase) ; si plusieurs embases sont déclarées au catalogue, un sélecteur permet de **remplacer** celle
+  utilisée sur cette carte (choix mémorisé par slot, 1ʳᵉ embase par défaut), plus un accès « Gérer les options ».
+- **Report au panier** : l'embase **effective** (celle choisie par slot, sinon la 1ʳᵉ) est ajoutée
+  automatiquement — à l'ajout d'une carte et dans la nomenclature « depuis la structure » —, `quantité`
+  exemplaires par carte, fusionnée par code article + référence.
 
 ## Liste E/S
 - Saisie, compteurs par type, filtres, export CSV.

@@ -18,6 +18,14 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!c) return NextResponse.json({ error: "Carte introuvable" }, { status: 404 });
   for (const k of STR_FIELDS) if (body[k] !== undefined) c[k] = body[k];
   for (const k of NUM_FIELDS) if (body[k] !== undefined) c[k] = parseInt(String(body[k])) || 0;
+  if (Array.isArray(body.produits_associes)) {
+    c.produits_associes = (body.produits_associes as Record<string, unknown>[]).map((p) => ({
+      code_article: String(p.code_article ?? ""),
+      reference: String(p.reference ?? ""),
+      description: String(p.description ?? ""),
+      quantite: parseInt(String(p.quantite)) || 1,
+    }));
+  }
   writeJson(FILE, { cartes });
   log(`Carte modifiée : ${c.reference}`, "INFO", "catalogue");
   return NextResponse.json(c);

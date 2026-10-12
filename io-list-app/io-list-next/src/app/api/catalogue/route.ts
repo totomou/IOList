@@ -25,6 +25,7 @@ function normalize(body: Partial<Carte>): Carte {
     es_integrees_ana_e: parseInt(String(body.es_integrees_ana_e)) || 0,
     es_integrees_ana_s: parseInt(String(body.es_integrees_ana_s)) || 0,
     adresse_ip: body.adresse_ip || "",
+    produits_associes: Array.isArray(body.produits_associes) ? body.produits_associes : [],
   };
 }
 

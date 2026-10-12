@@ -10,13 +10,17 @@ import MenuItem from "@mui/material/MenuItem";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import DeleteIcon from "@mui/icons-material/Delete";
+import ExtensionIcon from "@mui/icons-material/Extension";
+import Badge from "@mui/material/Badge";
+import Tooltip from "@mui/material/Tooltip";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
 import { API } from "@/lib/apiClient";
-import type { Carte } from "@/lib/domain";
+import type { Carte, ProduitAssocie } from "@/lib/domain";
+import ProduitsAssociesDialog from "@/components/catalogue/ProduitsAssociesDialog";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import * as XLSX from "xlsx";
-import { MARQUES, FAMILLES, TYPES_CARTES, TYPE_LABELS } from "@/lib/constants";
+import { MARQUES, FAMILLES, TYPES_CARTES, TYPE_LABELS, acceptsAssocies } from "@/lib/constants";
 import { extractionRowToCard } from "@/lib/catalogueImport";
 import { useToast } from "@/components/common/ToastProvider";
 import { useConfirm } from "@/components/common/ConfirmProvider";
@@ -41,6 +45,7 @@ export default function CataloguePage() {
   const [extractCards, setExtractCards] = React.useState<Partial<Carte>[] | null>(null);
   const [extractName, setExtractName] = React.useState("");
   const [withAccessories, setWithAccessories] = React.useState(false);
+  const [assocCarte, setAssocCarte] = React.useState<Carte | null>(null);
 
   const load = React.useCallback(async () => setCartes(await API.getCatalogue()), []);
   React.useEffect(() => { load(); }, [load]);
@@ -177,6 +182,20 @@ export default function CataloguePage() {
     { field: "nb_voies", headerName: "Voies", width: 80, type: "number" },
     { field: "tension", headerName: "Tension", width: 90 },
     { field: "description", headerName: "Description", flex: 1, minWidth: 200 },
+    {
+      field: "produits_associes", headerName: "Produits associés", width: 130, sortable: false, filterable: false,
+      renderCell: (p) => {
+        if (!acceptsAssocies(p.row)) return null;
+        const n = p.row.produits_associes?.length || 0;
+        return (
+          <Tooltip title={n ? `${n} produit(s) associé(s) — cliquer pour gérer` : "Ajouter des produits associés (embases, accessoires…)"}>
+            <IconButton size="small" color={n ? "primary" : "default"} onClick={() => setAssocCarte(p.row)}>
+              <Badge badgeContent={n} color="primary"><ExtensionIcon fontSize="small" /></Badge>
+            </IconButton>
+          </Tooltip>
+        );
+      },
+    },
     {
       field: "actions", headerName: "", width: 60, sortable: false, filterable: false,
       renderCell: (p) => (
@@ -325,6 +344,17 @@ export default function CataloguePage() {
           </Stack>
         )}
       </Paper>
+
+      {assocCarte && (
+        <ProduitsAssociesDialog
+          carte={assocCarte}
+          catalogue={cartes}
+          onClose={() => setAssocCarte(null)}
+          onSaved={(produits: ProduitAssocie[]) => {
+            setCartes((prev) => prev.map((c) => c.id === assocCarte.id ? { ...c, produits_associes: produits } : c));
+          }}
+        />
+      )}
     </Container>
   );
 }

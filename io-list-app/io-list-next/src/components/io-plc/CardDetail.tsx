@@ -11,10 +11,13 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
 import Autocomplete from "@mui/material/Autocomplete";
+import Chip from "@mui/material/Chip";
 import { API } from "@/lib/apiClient";
-import type { Carte, Rack, Signal } from "@/lib/domain";
-import { TYPE_LABELS_COURT, TYPE_COLORS, extractCardShort, isIpType } from "@/lib/constants";
+import type { Carte, Rack, Signal, Slot, ProduitAssocie } from "@/lib/domain";
+import { TYPE_LABELS_COURT, TYPE_COLORS, extractCardShort, isIpType, acceptsAssocies } from "@/lib/constants";
+import ProduitsAssociesDialog from "@/components/catalogue/ProduitsAssociesDialog";
 import { addrKey } from "@/lib/addressing";
 import { useToast } from "@/components/common/ToastProvider";
 import { useConfirm } from "@/components/common/ConfirmProvider";
@@ -175,6 +178,10 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
         </MetaBlock>
       </Stack>
 
+      {!slot.virtuel && acceptsAssocies(c) && (
+        <AssociesSlotBlock card={c} slot={slot} rackId={rack.id} slotIndex={slotIndex} catalogue={catalogue} onReload={onReload} />
+      )}
+
       {isInfra && (
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 3, flexWrap: "wrap" }}>
           <TextField size="small" label="Adresse IP" value={ip} onChange={(e) => setIp(e.target.value)} placeholder="192.168.0.10" sx={{ minWidth: 220 }} />
@@ -247,6 +254,67 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
           </Typography>
         )}
       </Stack>
+    </Box>
+  );
+}
+
+/** Produit associé (embase) d'une carte posée : affichage + remplacement parmi les options du catalogue. */
+function AssociesSlotBlock({ card, slot, rackId, slotIndex, catalogue, onReload }: {
+  card: Carte; slot: Slot; rackId: string; slotIndex: number; catalogue: Carte[]; onReload: () => void;
+}) {
+  const { toast } = useToast();
+  const [open, setOpen] = React.useState(false);
+  const list = card.produits_associes || [];
+  const currentRef = slot.produitAssocieRef && list.some((p) => p.reference === slot.produitAssocieRef)
+    ? slot.produitAssocieRef
+    : (list[0]?.reference || "");
+
+  const choose = async (ref: string) => {
+    await API.updateSlot(rackId, slotIndex, { produitAssocieRef: ref });
+    toast("Produit associé remplacé", "success");
+    onReload();
+  };
+
+  const label = (p: ProduitAssocie) =>
+    `${p.reference}${p.code_article ? ` (${p.code_article})` : ""}${p.quantite > 1 ? ` ×${p.quantite}` : ""}`;
+
+  return (
+    <Box sx={{ mb: 3 }}>
+      <Typography variant="overline">Produit associé (embase)</Typography>
+      <Paper variant="outlined" sx={{ p: 1.5 }}>
+        {list.length === 0 ? (
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+              Aucun produit associé pour cette carte au catalogue.
+            </Typography>
+            <Button size="small" variant="outlined" onClick={() => setOpen(true)}>＋ Ajouter</Button>
+          </Stack>
+        ) : (
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+            {list.length > 1 ? (
+              <TextField select size="small" label="Embase utilisée" value={currentRef}
+                onChange={(e) => choose(e.target.value)} sx={{ minWidth: 320 }}>
+                {list.map((p) => <MenuItem key={p.reference} value={p.reference}>{label(p)}</MenuItem>)}
+              </TextField>
+            ) : (
+              <Chip label={label(list[0])} color="primary" variant="outlined" sx={{ fontFamily: "monospace" }} />
+            )}
+            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+              {list.length > 1
+                ? `${list.length} embases associées au catalogue — sélectionnez celle utilisée (reportée dans le panier).`
+                : "Reportée automatiquement dans le panier."}
+            </Typography>
+            <Button size="small" variant="outlined" onClick={() => setOpen(true)}>🔧 Gérer les options</Button>
+          </Stack>
+        )}
+      </Paper>
+      {open && (
+        <ProduitsAssociesDialog
+          carte={card} catalogue={catalogue}
+          onClose={() => setOpen(false)}
+          onSaved={() => { setOpen(false); onReload(); }}
+        />
+      )}
     </Box>
   );
 }

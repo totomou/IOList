@@ -10,6 +10,15 @@ export type EsType = "TOR_E" | "TOR_S" | "ANA_E" | "ANA_S";
 
 export type Marque = "Siemens" | "Schneider" | "Wago";
 
+/** Produit associé à une carte (ex. embase d'une carte E/S, accessoire CPU / tête de station). */
+export interface ProduitAssocie {
+  code_article: string;
+  reference: string;
+  description: string;
+  /** Quantité par carte (une carte posée ⇒ `quantite` exemplaires de l'accessoire). */
+  quantite: number;
+}
+
 export interface Carte {
   id: string;
   marque: string;
@@ -25,6 +34,8 @@ export interface Carte {
   es_integrees_ana_e: number;
   es_integrees_ana_s: number;
   adresse_ip: string;
+  /** Produits associés (embases, accessoires…) remontés automatiquement dans le panier. */
+  produits_associes?: ProduitAssocie[];
 }
 
 export interface Slot {
@@ -39,6 +50,9 @@ export interface Slot {
   ip?: string;
   /** Adresse MAC (pour CPU, coupleur/tête de station, switch). */
   mac?: string;
+  /** Référence du produit associé (embase…) choisi pour cette carte posée, parmi ceux du catalogue.
+   *  Absent ⇒ le premier produit associé de la carte. */
+  produitAssocieRef?: string;
 }
 
 export type RackType = "principal" | "extension";
