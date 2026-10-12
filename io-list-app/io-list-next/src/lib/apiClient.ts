@@ -74,6 +74,13 @@ export const API = {
   getEquipements: () => jget<Equipement[]>("/api/equipements"),
   saveEquipements: (equipements: Equipement[]) => jsend<{ success: boolean; count: number }>("/api/equipements", "PUT", { equipements }),
 
+  // Mises à jour (comparaison dépôt local ↔ GitHub)
+  checkUpdate: () => jget<{
+    ok: boolean; error?: string; branch: string; fetched: boolean; fetchError: string; hasRemote: boolean;
+    local: string; remote: string; behind: number; ahead: number; upToDate: boolean;
+    localMsg: string; localDate: string; latestMsg: string; latestDate: string;
+  }>("/api/update"),
+
   // Logs
   getLogs: (params: Record<string, string | number> = {}) => {
     const q = new URLSearchParams(

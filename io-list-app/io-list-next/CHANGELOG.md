@@ -107,6 +107,9 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - Gestion des projets **sur la page d'accueil**.
 
 ## Divers
+- **Vérification des mises à jour** (accueil) : bouton « Vérifier les mises à jour » qui compare le dépôt local au
+  dépôt GitHub (`git fetch` + comparaison des commits) et indique « à jour » ou le nombre de mises à jour disponibles
+  (dernier commit distant, versions locale/GitHub, branche). Route `GET /api/update`.
 - **Nom du projet dans les exports** : tout fichier exporté en **.xlsx / .csv** est préfixé par le projet actif
   (`<Projet>_…`) — IO List, Plan IP, Liste E/S, Panier (PEPS), Catalogue, et le classeur WinCC + archives de génération.
 - **Script d'installation** `Installer-Generateur-ES.bat` (vérifie Node.js, `npm install`, crée le raccourci Bureau).

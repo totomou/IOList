@@ -1,6 +1,7 @@
 import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import ProjectsManager from "@/components/projects/ProjectsManager";
+import UpdateChecker from "@/components/common/UpdateChecker";
 
 export default function HomePage() {
   return (
@@ -10,6 +11,7 @@ export default function HomePage() {
         Sélectionnez le projet actif, créez-en un nouveau, archivez ou importez un projet. Toutes les vues travaillent sur le projet actif.
       </Typography>
       <ProjectsManager />
+      <UpdateChecker />
     </Container>
   );
 }
