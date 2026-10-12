@@ -125,6 +125,11 @@ export function mapImportedByAddress(
   automateId?: string
 ): { signaux: ImportedSignal[]; mapped: number; unmapped: number } {
   const rev = buildReverseAddressMap(racks, catalogue, automateId);
+  // Rack de l'automate cible : conserve l'appartenance d'un signal NON rattaché à son automate
+  // (sinon tous retombent sur rack 0 → faux conflits d'adresse entre automates différents).
+  const autoRackNum = automateId
+    ? racks.find((r) => r.id === automateId && r.type === "principal")?.numero
+    : undefined;
   let mapped = 0;
   let unmapped = 0;
   const signaux = signals.map((s) => {
@@ -134,7 +139,7 @@ export function mapImportedByAddress(
       return { ...s, rack: hit.rack, slot: hit.slot, voie: hit.voie, carte_id: hit.carte_id };
     }
     unmapped++;
-    return { ...s, carte_id: "" };
+    return { ...s, carte_id: "", rack: autoRackNum ?? s.rack };
   });
   return { signaux, mapped, unmapped };
 }
