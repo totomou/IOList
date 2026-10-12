@@ -197,9 +197,21 @@ export default function IoPlcPage() {
 }
 
 function BilanAutomate({ automate, racks, catalogue, signaux, onReload, onExport, onDelete }: { automate: Rack; racks: Rack[]; catalogue: Carte[]; signaux: Signal[]; onReload: () => void; onExport: () => void; onDelete: () => void }) {
+  const { toast } = useToast();
   const cpu0 = automate.slots[0] ? catalogue.find((c) => c.id === automate.slots[0].carte_id) : null;
   const nomCpu = (cpu0 && extractCpuShort(cpu0.description)) || "PLC";
   const rackNums = new Set(racks.map((r) => r.numero));
+
+  // Renommage de l'automate (PLC) et de son armoire principale.
+  const [nom, setNom] = React.useState(automate.nom);
+  const [armoire, setArmoire] = React.useState(automate.armoire || "");
+  React.useEffect(() => { setNom(automate.nom); setArmoire(automate.armoire || ""); }, [automate.id, automate.nom, automate.armoire]);
+  const saveRename = async () => {
+    if (nom.trim() === automate.nom && armoire.trim() === (automate.armoire || "")) return;
+    await API.updateRack(automate.id, { nom: nom.trim() || automate.nom, armoire: armoire.trim() });
+    toast("Renommé", "success");
+    onReload();
+  };
 
   const total: Record<string, number> = {};
   TYPES_ES.forEach((t) => (total[t] = 0));
@@ -215,6 +227,10 @@ function BilanAutomate({ automate, racks, catalogue, signaux, onReload, onExport
       <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start", justifyContent: "space-between" }}>
         <Box>
           <Typography variant="h2" gutterBottom>Bilan E/S — {nomCpu} : {automate.nom}</Typography>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1, alignItems: { sm: "center" } }}>
+            <TextField size="small" label="Nom de l'automate (PLC)" value={nom} onChange={(e) => setNom(e.target.value)} onBlur={saveRename} sx={{ minWidth: 220 }} />
+            <TextField size="small" label="Armoire principale" value={armoire} onChange={(e) => setArmoire(e.target.value)} onBlur={saveRename} placeholder={automate.nom} sx={{ minWidth: 220 }} />
+          </Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {racks.length} armoire(s) : {racks.map((r) => r.nom).join(", ")}
           </Typography>

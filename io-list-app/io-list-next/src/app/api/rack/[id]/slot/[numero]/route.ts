@@ -23,6 +23,18 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string; num
       ? body.produitsAssociesRefs.map((r: unknown) => String(r))
       : undefined;
   }
+  // Remplacement de la carte d'un slot (CPU ou carte E/S). On change seulement la référence :
+  // les index de slots et les signaux rattachés sont préservés. Pour un CPU, les slots virtuels
+  // (E/S intégrées) sont réaffectés à la nouvelle référence.
+  if (body.carte_id !== undefined && !rack.slots[n].virtuel) {
+    const ancien = rack.slots[n].carte_id;
+    const nouveau = body.carte_id || null;
+    rack.slots[n].carte_id = nouveau;
+    rack.slots[n].occupe = !!nouveau;
+    if (ancien) {
+      for (const s of rack.slots) if (s.virtuel && s.carte_id === ancien) s.carte_id = nouveau;
+    }
+  }
   saveRacks(racks);
   log(`Slot ${n} modifié (${rack.nom})`, "INFO", "rack");
   return NextResponse.json(rack);

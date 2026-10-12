@@ -39,14 +39,14 @@ export const API = {
   getRacks: () => jget<Rack[]>("/api/rack"),
   addRack: (data: { nom: string; type: string; description: string; cpu_id?: string; automate_id?: string; armoire?: string }) =>
     jsend<Rack>("/api/rack", "POST", data),
-  updateRack: (id: string, data: { nom?: string; description?: string; automate_id?: string | null; startI?: number | null; startQ?: number | null; startIW?: number | null; startQW?: number | null }) =>
+  updateRack: (id: string, data: { nom?: string; description?: string; armoire?: string; automate_id?: string | null; startI?: number | null; startQ?: number | null; startIW?: number | null; startQW?: number | null }) =>
     jsend<Rack>(`/api/rack/${id}`, "PUT", data),
   deleteRack: (id: string) => jsend<{ success: boolean }>(`/api/rack/${id}`, "DELETE"),
   addSlot: (rackId: string, data: { carte_id: string; nombre?: number; position?: number }) =>
     jsend<Rack>(`/api/rack/${rackId}/slot`, "POST", data),
   deleteSlot: (rackId: string, n: number) =>
     jsend<Rack | { error: string }>(`/api/rack/${rackId}/slot/${n}`, "DELETE"),
-  updateSlot: (rackId: string, n: number, data: { ip?: string; mac?: string; produitAssocieRef?: string | null; produitsAssociesRefs?: string[] | null }) =>
+  updateSlot: (rackId: string, n: number, data: { ip?: string; mac?: string; produitAssocieRef?: string | null; produitsAssociesRefs?: string[] | null; carte_id?: string | null }) =>
     jsend<Rack | { error: string }>(`/api/rack/${rackId}/slot/${n}`, "PUT", data),
   moveSlot: (rackId: string, from: number, to: number) =>
     jsend<Rack | { error: string }>(`/api/rack/${rackId}/slot/${from}/move`, "PUT", { to }),

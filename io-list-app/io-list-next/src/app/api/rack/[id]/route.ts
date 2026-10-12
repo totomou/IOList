@@ -14,6 +14,8 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
 
   if (body.nom !== undefined) rack.nom = body.nom;
   if (body.description !== undefined) rack.description = body.description;
+  // Nom de l'armoire principale (rack principal uniquement)
+  if (body.armoire !== undefined && rack.type === "principal") rack.armoire = body.armoire;
   // Rattachement à un automate (extension uniquement)
   if (body.automate_id !== undefined && rack.type === "extension") {
     rack.automate_id = body.automate_id || null;

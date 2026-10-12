@@ -181,6 +181,10 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
         </MetaBlock>
       </Stack>
 
+      {!slot.virtuel && (
+        <RemplacerCarte card={c} rackId={rack.id} slotIndex={slotIndex} catalogue={catalogue} onReload={onReload} />
+      )}
+
       {!slot.virtuel && acceptsAssocies(c) && (
         <AssociesSlotBlock card={c} slot={slot} rackId={rack.id} slotIndex={slotIndex} catalogue={catalogue} onReload={onReload} />
       )}
@@ -257,6 +261,46 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
           </Typography>
         )}
       </Stack>
+    </Box>
+  );
+}
+
+/** Remplace la carte d'un slot (CPU ou carte E/S) par une autre du même type (signaux préservés). */
+function RemplacerCarte({ card, rackId, slotIndex, catalogue, onReload }: {
+  card: Carte; rackId: string; slotIndex: number; catalogue: Carte[]; onReload: () => void;
+}) {
+  const { toast } = useToast();
+  const [sel, setSel] = React.useState<Carte | null>(null);
+  const estCpu = card.type === "CPU";
+  const options = React.useMemo(() => catalogue.filter((x) => x.type === card.type && x.id !== card.id), [catalogue, card]);
+
+  const replace = async () => {
+    if (!sel) return;
+    await API.updateSlot(rackId, slotIndex, { carte_id: sel.id });
+    toast(estCpu ? "CPU remplacé" : "Carte remplacée", "success");
+    setSel(null);
+    onReload();
+  };
+
+  return (
+    <Box sx={{ mb: 3 }}>
+      <Typography variant="overline">{estCpu ? "Remplacer le CPU" : "Remplacer la carte"}</Typography>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+        <Autocomplete
+          sx={{ flex: 1, minWidth: 300 }} options={options} value={sel}
+          onChange={(_e, v) => setSel(v)} getOptionKey={(o) => o.id}
+          getOptionLabel={(o) => `${o.reference}${o.code_article ? ` (${o.code_article})` : ""} — ${extractCardShort(o.description) || o.description}`}
+          isOptionEqualToValue={(o, v) => o.id === v.id}
+          renderInput={(params) => <TextField {...params} size="small" label={estCpu ? "Autre CPU du catalogue" : "Autre carte (même type)"} />}
+          noOptionsText={`Aucune autre carte de type ${card.type} au catalogue`}
+        />
+        <Button variant="outlined" onClick={replace} disabled={!sel}>🔀 Remplacer</Button>
+      </Stack>
+      <Typography variant="caption" color="text.secondary">
+        {estCpu
+          ? "Les E/S intégrées conservent leur disposition ; seule la référence du CPU est réaffectée."
+          : "Les signaux rattachés (position rack/slot/voie) sont conservés."}
+      </Typography>
     </Box>
   );
 }

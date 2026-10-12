@@ -75,6 +75,10 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - **Taux d'occupation par carte** affiché dans l'arbre (utilisés/total + badge % coloré).
 - Champ **IP** (et **MAC**) par équipement (CPU / tête de station / switch).
 - Icône automate (puce) au lieu d'un ordinateur.
+- **Renommer l'automate (PLC) et son armoire principale** depuis la vue automate (champs éditables).
+- **Remplacer le CPU ou une carte** depuis le détail d'un module : sélecteur d'une autre référence du
+  **même type** + bouton. Les signaux rattachés (position rack/slot/voie) sont conservés ; pour un CPU, les
+  slots d'E/S intégrées sont réaffectés à la nouvelle référence sans changer la structure.
 - Suppression carte / extension / **automate (cascade sur ses extensions)**.
 - **Export .xlsx** au format « IO List » Clauger (modèle 7210), **mise en forme fidèle au modèle** (via
   `xlsx-js-style`) : police Arial 10, tout centré, bordures fines, en-têtes récap + tableau en gris #BFBFBF gras,
