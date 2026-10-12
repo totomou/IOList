@@ -107,6 +107,12 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - Gestion des projets **sur la page d'accueil**.
 
 ## Divers
+- **Lancement en mode production** (`build` + `start`) au lieu du mode développement : supprime l'overlay de
+  développement de Next.js (boîte rouge « Console Error », sondes `sessionStorage`) qui apparaissait dans
+  certains navigateurs verrouillés ou avec extensions, et accélère l'application. Compilation faite à
+  l'installation puis à chaque lancement (incrémentale via le cache `.next`).
+- **`suppressHydrationWarning`** sur `<html>`/`<body>` : neutralise le faux « hydration mismatch » causé par
+  des extensions de navigateur qui injectent des attributs (ex. `data-clgcassist`) avant l'hydratation React.
 - **Vérification des mises à jour** (accueil) : bouton « Vérifier les mises à jour » qui compare le dépôt local au
   dépôt GitHub (`git fetch` + comparaison des commits) et indique « à jour » ou le nombre de mises à jour disponibles
   (dernier commit distant, versions locale/GitHub, branche). Route `GET /api/update`.

@@ -34,7 +34,18 @@ if errorlevel 1 (
 )
 echo.
 
-rem 3) Creer un raccourci sur le Bureau
+rem 3) Compiler l'application (mode production)
+echo Compilation de l'application ^(npm run build^)...
+call npm run build
+if errorlevel 1 (
+  echo.
+  echo [ERREUR] La compilation a echoue. Verifie le message ci-dessus et relance.
+  pause
+  exit /b 1
+)
+echo.
+
+rem 4) Creer un raccourci sur le Bureau
 echo Creation du raccourci sur le Bureau...
 powershell -NoProfile -Command "$w=New-Object -ComObject WScript.Shell; $lnk=$w.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Generateur E-S.lnk')); $lnk.TargetPath=(Join-Path '%~dp0' 'Lancer-Generateur-ES.bat'); $lnk.WorkingDirectory='%~dp0'; $lnk.IconLocation='%SystemRoot%\System32\shell32.dll,13'; $lnk.Description='Generateur E/S Automate'; $lnk.Save()"
 if errorlevel 1 (

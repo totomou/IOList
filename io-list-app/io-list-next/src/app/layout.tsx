@@ -9,8 +9,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
-      <body style={{ margin: 0 }}>
+    // suppressHydrationWarning : certaines extensions de navigateur (ex. data-clgcassist)
+    // injectent des attributs sur <html>/<body> avant l'hydratation React → évite le faux mismatch.
+    <html lang="fr" suppressHydrationWarning>
+      <body style={{ margin: 0 }} suppressHydrationWarning>
         <Providers>
           <NavBar />
           {children}

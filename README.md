@@ -28,7 +28,8 @@ Prérequis : **[Node.js](https://nodejs.org) (LTS)**.
 io-list-app\io-list-next\Installer-Generateur-ES.bat
 ```
 
-Il vérifie Node.js, installe les dépendances (`npm install`) et crée un raccourci **« Generateur E-S »** sur le Bureau.
+Il vérifie Node.js, installe les dépendances (`npm install`), **compile l'application** (`npm run build`)
+et crée un raccourci **« Generateur E-S »** sur le Bureau.
 
 **Ensuite** — lancer via le raccourci Bureau, ou :
 
@@ -36,8 +37,14 @@ Il vérifie Node.js, installe les dépendances (`npm install`) et crée un racco
 io-list-app\io-list-next\Lancer-Generateur-ES.bat
 ```
 
-Le serveur démarre sur **http://localhost:3000** et **Microsoft Edge** s'ouvre automatiquement
+Le lancement **compile** l'application (rapide ensuite grâce au cache) puis démarre le serveur en **mode
+production** sur **http://localhost:3000** ; **Microsoft Edge** s'ouvre automatiquement
 (navigateur Chromium requis pour la boîte « Enregistrer sous » de la génération).
+
+> Le mode production évite l'overlay de développement (boîte rouge « Console Error ») qui peut apparaître
+> dans un navigateur verrouillé (politique d'entreprise) ou avec certaines extensions. Les messages
+> `data-clgcassist` / `sessionStorage access denied` proviennent de l'environnement du navigateur
+> (extension, stockage bloqué), pas de l'application.
 
 ### En ligne de commande
 
