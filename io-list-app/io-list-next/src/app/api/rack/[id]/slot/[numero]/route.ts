@@ -18,6 +18,11 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string; num
   if (body.produitAssocieRef !== undefined) {
     rack.slots[n].produitAssocieRef = body.produitAssocieRef ? String(body.produitAssocieRef) : undefined;
   }
+  if (body.produitsAssociesRefs !== undefined) {
+    rack.slots[n].produitsAssociesRefs = Array.isArray(body.produitsAssociesRefs)
+      ? body.produitsAssociesRefs.map((r: unknown) => String(r))
+      : undefined;
+  }
   saveRacks(racks);
   log(`Slot ${n} modifié (${rack.nom})`, "INFO", "rack");
   return NextResponse.json(rack);

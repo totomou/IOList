@@ -12,9 +12,14 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - Import/export **CSV** ; **import d'une extraction articles (.xlsx)** Schneider/Wago avec **inférence
   type/voies** depuis la description et **déduplication** par code article.
 - Familles Schneider dont **STB (Advantys)** ; règles : `BMX…`→M340, `STB…`→STB, `STBNI…`→tête de station.
-- Édition d'une carte en place (route `PUT /api/catalogue/[id]`, `id` conservé).
+- Édition d'une carte en place (route `PUT /api/catalogue/[id]`, `id` conservé) — **bouton ✏️ par ligne**
+  ouvrant un dialogue pré-rempli (marque, famille, référence, code article, type, voies, tension, description,
+  E/S intégrées CPU).
 - Nouveau type de carte **HMI (IHM)** — libellé « 🖥️ IHM », porte une **IP** (Plan IP), inféré à l'import
   d'extraction (PANEL / IHM / MTP… → HMI).
+- Type **« 📦 Autre »** (`AUTRE`) : fourre-tout pour un article hors catégories standard (sélectionnable au
+  catalogue, à l'édition et dans les filtres).
+- Famille **« Autre »** disponible pour chaque marque (filtre « Toutes » dédoublonné).
 - **Bouton « Nettoyer les doublons »** (même référence + code article) : garde le 1ᵉʳ exemplaire et
   **réaffecte les `carte_id`** dans tous les projets (racks + signaux) avant suppression.
 - **Produits associés** (embases, accessoires) sur les **CPU, têtes de station et cartes E/S** : bouton 🧩
@@ -22,12 +27,17 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
   catalogue **ou** en référence libre, avec **quantité par carte**.
   Pour la famille **S7-1200**, seules les **cartes E/S** (modules enfichables directs, sans embase) sont exclues —
   le **CPU** S7-1200 peut porter des produits associés.
-- **Choix de l'embase par carte posée (I/O PLC)** : le détail d'une carte affiche son **produit associé**
-  (embase) ; si plusieurs embases sont déclarées au catalogue, un sélecteur permet de **remplacer** celle
-  utilisée sur cette carte (choix mémorisé par slot, 1ʳᵉ embase par défaut), plus un accès « Gérer les options ».
-- **Report au panier** : l'embase **effective** (celle choisie par slot, sinon la 1ʳᵉ) est ajoutée
-  automatiquement — à l'ajout d'une carte et dans la nomenclature « depuis la structure » —, `quantité`
-  exemplaires par carte, fusionnée par code article + référence.
+  **Copier / coller** la liste des produits associés d'une carte à l'autre (presse-papiers persistant, doublons
+  ignorés) depuis le dialogue.
+- **Produits associés par carte posée (I/O PLC)** — le choix dépend du type :
+  - **Carte E/S : embase unique** — sélecteur pour **remplacer** l'embase parmi celles du catalogue
+    (mémorisé par slot, 1ʳᵉ embase par défaut).
+  - **CPU : plusieurs produits** — cases à cocher (BusAdapter, carte mémoire…), **tous cochés par défaut**,
+    boutons « Tout cocher / décocher » (sélection mémorisée par slot).
+  - Accès « Gérer les options » (dialogue catalogue) dans les deux cas.
+- **Report au panier** : les produits associés **effectivement retenus** par slot (une embase pour une carte E/S,
+  les accessoires cochés pour un CPU) sont ajoutés automatiquement — à l'ajout d'une carte et dans la nomenclature
+  « depuis la structure » —, `quantité` exemplaires par carte, fusionnés par code article + référence.
 
 ## Liste E/S
 - Saisie, compteurs par type, filtres, export CSV.
@@ -97,6 +107,8 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - Gestion des projets **sur la page d'accueil**.
 
 ## Divers
+- **Nom du projet dans les exports** : tout fichier exporté en **.xlsx / .csv** est préfixé par le projet actif
+  (`<Projet>_…`) — IO List, Plan IP, Liste E/S, Panier (PEPS), Catalogue, et le classeur WinCC + archives de génération.
 - **Script d'installation** `Installer-Generateur-ES.bat` (vérifie Node.js, `npm install`, crée le raccourci Bureau).
 - Raccourci Bureau de lancement (`Lancer-Generateur-ES.bat`).
 - Dépendances mises à jour (dans les plages) ; **`xlsx` basculé sur le CDN corrigé SheetJS** (vulnérabilités résolues).

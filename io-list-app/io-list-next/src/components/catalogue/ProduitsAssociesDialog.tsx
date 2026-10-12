@@ -29,12 +29,47 @@ interface Props {
   onSaved: (produits: ProduitAssocie[]) => void;
 }
 
+// Presse-papiers partagé (copier/coller des produits associés d'une carte à l'autre).
+const CLIP_KEY = "io-list:assoc-clipboard";
+function readClip(): ProduitAssocie[] {
+  try { const r = localStorage.getItem(CLIP_KEY); const a = r ? JSON.parse(r) : []; return Array.isArray(a) ? a : []; } catch { return []; }
+}
+function writeClip(list: ProduitAssocie[]) {
+  try { localStorage.setItem(CLIP_KEY, JSON.stringify(list)); } catch { /* indisponible (navigation privée, etc.) */ }
+}
+
 export default function ProduitsAssociesDialog({ carte, catalogue, onClose, onSaved }: Props) {
   const { toast } = useToast();
   const [list, setList] = React.useState<ProduitAssocie[]>(() => (carte.produits_associes || []).map((p) => ({ ...p })));
   const [pick, setPick] = React.useState<Carte | string | null>(null);
   const [qty, setQty] = React.useState("1");
   const [saving, setSaving] = React.useState(false);
+  const [clipCount, setClipCount] = React.useState(0);
+  React.useEffect(() => { setClipCount(readClip().length); }, []);
+
+  const copyAll = () => {
+    if (!list.length) { toast("Aucun produit associé à copier", "info"); return; }
+    writeClip(list);
+    setClipCount(list.length);
+    toast(`${list.length} produit(s) copié(s)`, "success");
+  };
+
+  const pasteAll = () => {
+    const clip = readClip();
+    if (!clip.length) { toast("Presse-papiers vide", "info"); return; }
+    const seen = new Set(list.map((p) => `${p.code_article}||${p.reference}`));
+    const additions: ProduitAssocie[] = [];
+    for (const p of clip) {
+      const k = `${p.code_article || ""}||${p.reference || ""}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      additions.push({ code_article: p.code_article || "", reference: p.reference || "", description: p.description || "", quantite: Math.max(1, Number(p.quantite) || 1) });
+    }
+    if (!additions.length) { toast("Produits déjà tous présents", "info"); return; }
+    setList((prev) => [...prev, ...additions]);
+    const skipped = clip.length - additions.length;
+    toast(`${additions.length} produit(s) collé(s)${skipped ? ` · ${skipped} déjà présent(s)` : ""}`, "success");
+  };
 
   // On ne propose pas la carte elle-même comme produit associé.
   const options = React.useMemo(() => catalogue.filter((c) => c.id !== carte.id), [catalogue, carte.id]);
@@ -83,8 +118,9 @@ export default function ProduitsAssociesDialog({ carte, catalogue, onClose, onSa
       <DialogContent dividers>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Déclare ici les produits associés possibles (embases d&apos;une carte E/S, accessoires d&apos;un CPU ou d&apos;une tête
-          de station…). Dans <b>I/O PLC</b>, chaque carte posée utilise l&apos;un d&apos;eux (le 1ᵉʳ par défaut, remplaçable si
-          plusieurs) ; celui-ci est <b>reporté automatiquement au panier</b> — <code>quantité</code> exemplaires par carte posée.
+          de station…). Dans <b>I/O PLC</b>, chaque carte posée retient ses produits (une <b>embase unique</b> pour une carte
+          E/S, <b>plusieurs</b> pour un CPU) ; ils sont <b>reportés automatiquement au panier</b> — <code>quantité</code>
+          exemplaires par carte posée.
         </Typography>
 
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: "center", mb: 2 }}>
@@ -102,6 +138,11 @@ export default function ProduitsAssociesDialog({ carte, catalogue, onClose, onSa
           />
           <TextField size="small" label="Qté / carte" type="number" value={qty} onChange={(e) => setQty(e.target.value)} sx={{ width: 110 }} slotProps={{ htmlInput: { min: 1 } }} />
           <Button variant="contained" onClick={add}>➕ Ajouter</Button>
+        </Stack>
+
+        <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end", mb: 1 }}>
+          <Button size="small" onClick={copyAll} disabled={!list.length}>📋 Copier{list.length ? ` (${list.length})` : ""}</Button>
+          <Button size="small" onClick={pasteAll} disabled={!clipCount}>📥 Coller{clipCount ? ` (${clipCount})` : ""}</Button>
         </Stack>
 
         <Table size="small">

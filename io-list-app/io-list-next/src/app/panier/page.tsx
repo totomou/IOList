@@ -17,8 +17,9 @@ import TableRow from "@mui/material/TableRow";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { API } from "@/lib/apiClient";
 import type { Carte, Rack, PanierItem } from "@/lib/domain";
-import { buildPanierFromRacks, expandCarteItems, mergeItems, panierCsv } from "@/lib/panier";
+import { buildPanierFromRacks, expandCarteItems, mergeItems, selectedAssocies, panierCsv } from "@/lib/panier";
 import { extractCardShort } from "@/lib/constants";
+import { exportFilename } from "@/lib/projectName";
 import { useToast } from "@/components/common/ToastProvider";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 
@@ -38,7 +39,8 @@ export default function PanierPage() {
 
   const addCarte = (card: Carte | null) => {
     if (!card) return;
-    const extra = card.produits_associes?.length ? " (+ produit associé)" : "";
+    const nAssoc = selectedAssocies(card).length;
+    const extra = nAssoc ? ` (+${nAssoc} produit(s) associé(s))` : "";
     persist(mergeItems(items, expandCarteItems(card)));
     toast(`Ajouté au panier${extra}`, "success");
   };
@@ -60,11 +62,11 @@ export default function PanierPage() {
     persist([]);
   };
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     const blob = new Blob([panierCsv(items)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "Panier_PEPS.csv";
+    a.download = await exportFilename("Panier_PEPS", "csv");
     a.click();
     toast("CSV PEPS exporté", "success");
   };

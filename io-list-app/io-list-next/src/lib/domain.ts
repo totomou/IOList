@@ -50,9 +50,12 @@ export interface Slot {
   ip?: string;
   /** Adresse MAC (pour CPU, coupleur/tête de station, switch). */
   mac?: string;
-  /** Référence du produit associé (embase…) choisi pour cette carte posée, parmi ceux du catalogue.
-   *  Absent ⇒ le premier produit associé de la carte. */
+  /** Carte E/S (choix unique) : référence de l'embase choisie parmi celles du catalogue.
+   *  Absent ⇒ la première embase de la carte. */
   produitAssocieRef?: string;
+  /** CPU (choix multiple) : références des produits associés retenus pour cette carte posée.
+   *  Absent ⇒ tous les produits associés du catalogue. */
+  produitsAssociesRefs?: string[];
 }
 
 export type RackType = "principal" | "extension";

@@ -10,6 +10,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
 import ExtensionIcon from "@mui/icons-material/Extension";
 import Badge from "@mui/material/Badge";
 import Tooltip from "@mui/material/Tooltip";
@@ -17,6 +18,8 @@ import { DataGrid, type GridColDef } from "@mui/x-data-grid";
 import { API } from "@/lib/apiClient";
 import type { Carte, ProduitAssocie } from "@/lib/domain";
 import ProduitsAssociesDialog from "@/components/catalogue/ProduitsAssociesDialog";
+import EditCarteDialog from "@/components/catalogue/EditCarteDialog";
+import { exportFilename } from "@/lib/projectName";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import * as XLSX from "xlsx";
@@ -46,11 +49,12 @@ export default function CataloguePage() {
   const [extractName, setExtractName] = React.useState("");
   const [withAccessories, setWithAccessories] = React.useState(false);
   const [assocCarte, setAssocCarte] = React.useState<Carte | null>(null);
+  const [editCarte, setEditCarte] = React.useState<Carte | null>(null);
 
   const load = React.useCallback(async () => setCartes(await API.getCatalogue()), []);
   React.useEffect(() => { load(); }, [load]);
 
-  const famillesDispo = fMarque === "Toutes" ? Object.values(FAMILLES).flat() : FAMILLES[fMarque] || [];
+  const famillesDispo = fMarque === "Toutes" ? [...new Set(Object.values(FAMILLES).flat())] : FAMILLES[fMarque] || [];
 
   const liste = cartes.filter((c) =>
     (fMarque === "Toutes" || c.marque === fMarque) &&
@@ -96,7 +100,7 @@ export default function CataloguePage() {
 
   const setF = (k: string, v: string) => setForm((p) => ({ ...p, [k]: v }));
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     if (!cartes.length) return;
     const headers = Object.keys(cartes[0]).filter((k) => k !== "id");
     const csv = [headers.join(";")]
@@ -105,7 +109,7 @@ export default function CataloguePage() {
     const blob = new Blob(["﻿" + csv], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "catalogue.csv";
+    a.download = await exportFilename("catalogue", "csv");
     a.click();
   };
 
@@ -197,11 +201,20 @@ export default function CataloguePage() {
       },
     },
     {
-      field: "actions", headerName: "", width: 60, sortable: false, filterable: false,
+      field: "actions", headerName: "", width: 96, sortable: false, filterable: false,
       renderCell: (p) => (
-        <IconButton size="small" color="error" onClick={() => supprimer(p.row.id)}>
-          <DeleteIcon fontSize="small" />
-        </IconButton>
+        <>
+          <Tooltip title="Modifier la carte">
+            <IconButton size="small" onClick={() => setEditCarte(p.row)}>
+              <EditIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Supprimer la carte">
+            <IconButton size="small" color="error" onClick={() => supprimer(p.row.id)}>
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </>
       ),
     },
   ];
@@ -353,6 +366,14 @@ export default function CataloguePage() {
           onSaved={(produits: ProduitAssocie[]) => {
             setCartes((prev) => prev.map((c) => c.id === assocCarte.id ? { ...c, produits_associes: produits } : c));
           }}
+        />
+      )}
+
+      {editCarte && (
+        <EditCarteDialog
+          carte={editCarte}
+          onClose={() => setEditCarte(null)}
+          onSaved={load}
         />
       )}
     </Container>

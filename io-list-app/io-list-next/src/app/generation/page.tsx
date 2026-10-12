@@ -25,6 +25,7 @@ import { genSclDb, genTiaTagXml, type AnalogType, type SiemensGenOptions } from 
 import { genOpennessScript, opennessReadme } from "@/lib/generators/openness";
 import { winccTextLists, winccPreview, type WinccData } from "@/lib/generators/wincc";
 import { useToast } from "@/components/common/ToastProvider";
+import { activeProjectName, sanitizeFilename } from "@/lib/projectName";
 
 type Format = "scl" | "xml";
 // Cibles IHM disponibles par marque (ready = format implémenté)
@@ -90,11 +91,13 @@ export default function GenerationPage() {
   const [genHmi, setGenHmi] = React.useState(false);
   const [hmiTargetId, setHmiTargetId] = React.useState("wincc");
   const [output, setOutput] = React.useState("");
+  const [projet, setProjet] = React.useState("");
 
   const toggleType = (t: EsType) => setSelectedTypes((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
 
   React.useEffect(() => {
     Promise.all([API.getSignaux(), API.getRacks(), API.getCatalogue()]).then(([s, r, c]) => { setSignaux(s); setRacks(r); setCatalogue(c); });
+    activeProjectName().then((n) => setProjet(sanitizeFilename(n)));
   }, []);
 
   const groupes = React.useMemo<Groupe[]>(() => {
@@ -148,7 +151,7 @@ export default function GenerationPage() {
       items.push({ name: `${g.fileBase}.${format === "scl" ? "scl" : "xml"}`, text });
     }
     if (genHmi && hmiTargetId === "wincc" && g.brand === "Siemens") {
-      items.push({ name: `${g.fileBase}_WinCC.xlsx`, buffer: winccBuffer(g), text: winccPreview(winccData(g)) });
+      items.push({ name: `${projet ? projet + "_" : ""}${g.fileBase}_WinCC.xlsx`, buffer: winccBuffer(g), text: winccPreview(winccData(g)) });
     }
     return items;
   };
@@ -177,7 +180,7 @@ export default function GenerationPage() {
   const download = async () => {
     if (!canGen) return;
     const single = allItems.length === 1;
-    const name = single ? allItems[0].it.name : "Generation.zip";
+    const name = single ? allItems[0].it.name : `${projet ? projet + "_" : ""}Generation.zip`;
     const handle = await pickSaveHandle(name); // ouvrir le sélecteur d'abord (geste utilisateur)
     if (handle === null) return; // annulé
     let blob: Blob;
@@ -194,7 +197,7 @@ export default function GenerationPage() {
   const opennessZip = async () => {
     const siemensGroups = selectedGroupes.filter((g) => g.brand === "Siemens");
     if (!siemensGroups.length || !totalSelSig) { toast("Aucun automate Siemens sélectionné", "error"); return; }
-    const name = `Openness_TIA_${tiaVersion}.zip`;
+    const name = `${projet ? projet + "_" : ""}Openness_TIA_${tiaVersion}.zip`;
     const handle = await pickSaveHandle(name); // ouvrir le sélecteur d'abord (geste utilisateur)
     if (handle === null) return; // annulé
     const zip = new JSZip();

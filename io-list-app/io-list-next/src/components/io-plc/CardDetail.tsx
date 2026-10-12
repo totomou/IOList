@@ -14,9 +14,12 @@ import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Autocomplete from "@mui/material/Autocomplete";
 import Chip from "@mui/material/Chip";
+import Checkbox from "@mui/material/Checkbox";
+import FormGroup from "@mui/material/FormGroup";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import { API } from "@/lib/apiClient";
 import type { Carte, Rack, Signal, Slot, ProduitAssocie } from "@/lib/domain";
-import { TYPE_LABELS_COURT, TYPE_COLORS, extractCardShort, isIpType, acceptsAssocies } from "@/lib/constants";
+import { TYPE_LABELS_COURT, TYPE_COLORS, extractCardShort, isIpType, acceptsAssocies, isMultiAssocie } from "@/lib/constants";
 import ProduitsAssociesDialog from "@/components/catalogue/ProduitsAssociesDialog";
 import { addrKey } from "@/lib/addressing";
 import { useToast } from "@/components/common/ToastProvider";
@@ -258,12 +261,50 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
   );
 }
 
-/** Produit associé (embase) d'une carte posée : affichage + remplacement parmi les options du catalogue. */
+const assocLabel = (p: ProduitAssocie) =>
+  `${p.reference}${p.code_article ? ` (${p.code_article})` : ""}${p.quantite > 1 ? ` ×${p.quantite}` : ""}`;
+
+/** Produits associés d'une carte posée : choix unique (embase E/S) ou multiple (accessoires CPU). */
 function AssociesSlotBlock({ card, slot, rackId, slotIndex, catalogue, onReload }: {
   card: Carte; slot: Slot; rackId: string; slotIndex: number; catalogue: Carte[]; onReload: () => void;
 }) {
-  const { toast } = useToast();
   const [open, setOpen] = React.useState(false);
+  const list = card.produits_associes || [];
+  const multi = isMultiAssocie(card.type);
+
+  return (
+    <Box sx={{ mb: 3 }}>
+      <Typography variant="overline">{multi ? "Produits associés" : "Produit associé (embase)"}</Typography>
+      <Paper variant="outlined" sx={{ p: 1.5 }}>
+        {list.length === 0 ? (
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+              Aucun produit associé pour cette carte au catalogue.
+            </Typography>
+            <Button size="small" variant="outlined" onClick={() => setOpen(true)}>＋ Ajouter</Button>
+          </Stack>
+        ) : multi ? (
+          <MultiAssocies card={card} slot={slot} rackId={rackId} slotIndex={slotIndex} onReload={onReload} onManage={() => setOpen(true)} />
+        ) : (
+          <SingleAssocie card={card} slot={slot} rackId={rackId} slotIndex={slotIndex} onReload={onReload} onManage={() => setOpen(true)} />
+        )}
+      </Paper>
+      {open && (
+        <ProduitsAssociesDialog
+          carte={card} catalogue={catalogue}
+          onClose={() => setOpen(false)}
+          onSaved={() => { setOpen(false); onReload(); }}
+        />
+      )}
+    </Box>
+  );
+}
+
+/** E/S : une seule embase, remplaçable parmi les options du catalogue. */
+function SingleAssocie({ card, slot, rackId, slotIndex, onReload, onManage }: {
+  card: Carte; slot: Slot; rackId: string; slotIndex: number; onReload: () => void; onManage: () => void;
+}) {
+  const { toast } = useToast();
   const list = card.produits_associes || [];
   const currentRef = slot.produitAssocieRef && list.some((p) => p.reference === slot.produitAssocieRef)
     ? slot.produitAssocieRef
@@ -275,46 +316,64 @@ function AssociesSlotBlock({ card, slot, rackId, slotIndex, catalogue, onReload 
     onReload();
   };
 
-  const label = (p: ProduitAssocie) =>
-    `${p.reference}${p.code_article ? ` (${p.code_article})` : ""}${p.quantite > 1 ? ` ×${p.quantite}` : ""}`;
+  return (
+    <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+      {list.length > 1 ? (
+        <TextField select size="small" label="Embase utilisée" value={currentRef}
+          onChange={(e) => choose(e.target.value)} sx={{ minWidth: 320 }}>
+          {list.map((p) => <MenuItem key={p.reference} value={p.reference}>{assocLabel(p)}</MenuItem>)}
+        </TextField>
+      ) : (
+        <Chip label={assocLabel(list[0])} color="primary" variant="outlined" sx={{ fontFamily: "monospace" }} />
+      )}
+      <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+        {list.length > 1
+          ? `${list.length} embases associées au catalogue — sélectionnez celle utilisée (reportée dans le panier).`
+          : "Reportée automatiquement dans le panier."}
+      </Typography>
+      <Button size="small" variant="outlined" onClick={onManage}>🔧 Gérer les options</Button>
+    </Stack>
+  );
+}
+
+/** CPU : plusieurs produits associés, cochés (défaut : tous) → reportés dans le panier. */
+function MultiAssocies({ card, slot, rackId, slotIndex, onReload, onManage }: {
+  card: Carte; slot: Slot; rackId: string; slotIndex: number; onReload: () => void; onManage: () => void;
+}) {
+  const { toast } = useToast();
+  const list = card.produits_associes || [];
+  // Références cochées : celles du slot si définies, sinon toutes (défaut).
+  const checked = slot.produitsAssociesRefs ?? list.map((p) => p.reference);
+
+  const toggle = async (ref: string) => {
+    const next = checked.includes(ref) ? checked.filter((r) => r !== ref) : [...checked, ref];
+    await API.updateSlot(rackId, slotIndex, { produitsAssociesRefs: next });
+    onReload();
+  };
+  const setAll = async (on: boolean) => {
+    await API.updateSlot(rackId, slotIndex, { produitsAssociesRefs: on ? list.map((p) => p.reference) : [] });
+    toast(on ? "Tous les produits associés retenus" : "Aucun produit associé retenu", "info");
+    onReload();
+  };
 
   return (
-    <Box sx={{ mb: 3 }}>
-      <Typography variant="overline">Produit associé (embase)</Typography>
-      <Paper variant="outlined" sx={{ p: 1.5 }}>
-        {list.length === 0 ? (
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-              Aucun produit associé pour cette carte au catalogue.
-            </Typography>
-            <Button size="small" variant="outlined" onClick={() => setOpen(true)}>＋ Ajouter</Button>
-          </Stack>
-        ) : (
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-            {list.length > 1 ? (
-              <TextField select size="small" label="Embase utilisée" value={currentRef}
-                onChange={(e) => choose(e.target.value)} sx={{ minWidth: 320 }}>
-                {list.map((p) => <MenuItem key={p.reference} value={p.reference}>{label(p)}</MenuItem>)}
-              </TextField>
-            ) : (
-              <Chip label={label(list[0])} color="primary" variant="outlined" sx={{ fontFamily: "monospace" }} />
-            )}
-            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-              {list.length > 1
-                ? `${list.length} embases associées au catalogue — sélectionnez celle utilisée (reportée dans le panier).`
-                : "Reportée automatiquement dans le panier."}
-            </Typography>
-            <Button size="small" variant="outlined" onClick={() => setOpen(true)}>🔧 Gérer les options</Button>
-          </Stack>
-        )}
-      </Paper>
-      {open && (
-        <ProduitsAssociesDialog
-          carte={card} catalogue={catalogue}
-          onClose={() => setOpen(false)}
-          onSaved={() => { setOpen(false); onReload(); }}
-        />
-      )}
-    </Box>
+    <Stack spacing={1}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+        <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+          {checked.length}/{list.length} produit(s) retenu(s) — cochez ceux fournis avec ce CPU (reportés dans le panier).
+        </Typography>
+        <Button size="small" onClick={() => setAll(true)}>Tout cocher</Button>
+        <Button size="small" onClick={() => setAll(false)}>Tout décocher</Button>
+        <Button size="small" variant="outlined" onClick={onManage}>🔧 Gérer les options</Button>
+      </Stack>
+      <FormGroup>
+        {list.map((p) => (
+          <FormControlLabel key={p.reference}
+            control={<Checkbox size="small" checked={checked.includes(p.reference)} onChange={() => toggle(p.reference)} />}
+            label={<Typography variant="body2">{assocLabel(p)}{p.description ? ` — ${extractCardShort(p.description) || p.description}` : ""}</Typography>}
+          />
+        ))}
+      </FormGroup>
+    </Stack>
   );
 }

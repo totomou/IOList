@@ -16,6 +16,7 @@ import type { Carte, Rack, Signal } from "@/lib/domain";
 import { TYPES_ES, TYPE_LABELS, extractCpuShort } from "@/lib/constants";
 import { buildAddressMap, rackBase, rackAutoStart } from "@/lib/addressing";
 import { buildIoListArrayBuffer } from "@/lib/ioListExport";
+import { exportFilename } from "@/lib/projectName";
 import HardwareTree from "@/components/io-plc/HardwareTree";
 import CardDetail from "@/components/io-plc/CardDetail";
 import AddRackDialog, { type RackDialogMode } from "@/components/io-plc/AddRackDialog";
@@ -93,12 +94,12 @@ export default function IoPlcPage() {
     setAddCardOpen(true);
   };
 
-  const exportXlsx = () => {
+  const exportXlsx = async () => {
     const buf = buildIoListArrayBuffer(racks, catalogue, signaux);
     if (!buf) { toast("Aucun automate à exporter", "info"); return; }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-    a.download = "IO_List.xlsx";
+    a.download = await exportFilename("IO_List", "xlsx");
     a.click();
     toast("Export IO List (.xlsx)", "success");
   };

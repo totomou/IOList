@@ -1,12 +1,28 @@
 // Panier d'achat → export CSV au format PEPS (Clauger).
-import type { Carte, Rack, PanierItem, ProduitAssocie } from "./domain";
+import type { Carte, Rack, Slot, PanierItem, ProduitAssocie } from "./domain";
+import { isMultiAssocie } from "./constants";
 
-/** Produit associé effectif d'une carte : celui choisi (par référence) sinon le premier du catalogue. */
+/** Produit associé effectif d'une carte E/S : celui choisi (par référence) sinon le premier du catalogue. */
 export function chosenAssocie(card: Carte, ref?: string): ProduitAssocie | undefined {
   const list = card.produits_associes || [];
   if (!list.length) return undefined;
   if (ref) { const m = list.find((p) => p.reference === ref); if (m) return m; }
   return list[0];
+}
+
+/** Produits associés retenus pour une carte posée.
+ *  - CPU (choix multiple) : ceux cochés (`produitsAssociesRefs`) sinon tous.
+ *  - E/S (choix unique) : l'embase choisie (`produitAssocieRef`) sinon la première. */
+export function selectedAssocies(card: Carte, slot?: Pick<Slot, "produitAssocieRef" | "produitsAssociesRefs">): ProduitAssocie[] {
+  const list = card.produits_associes || [];
+  if (!list.length) return [];
+  if (isMultiAssocie(card.type)) {
+    const refs = slot?.produitsAssociesRefs;
+    if (refs === undefined) return list;          // défaut : tous
+    return list.filter((p) => refs.includes(p.reference));
+  }
+  const one = chosenAssocie(card, slot?.produitAssocieRef);
+  return one ? [one] : [];
 }
 
 export const PEPS_VERSION = "1.82.0";
@@ -25,17 +41,16 @@ function accumulate(acc: Map<string, PanierItem>, code_article: string, referenc
   else acc.set(key, { id: newId(), code_article: code_article || "", reference: reference || "", description: description || "", quantite: qty, prixUnitaireAchat: 0 });
 }
 
-/** Une carte + son produit associé effectif (embase choisie `ref`, sinon la première) pour `qty` cartes. */
-function addCarteAndAssocie(acc: Map<string, PanierItem>, card: Carte, qty: number, ref?: string) {
+/** Une carte + ses produits associés retenus (`sel`) pour `qty` cartes posées. */
+function addCarteAndAssocies(acc: Map<string, PanierItem>, card: Carte, qty: number, sel: ProduitAssocie[]) {
   accumulate(acc, card.code_article || "", card.reference || "", card.description || "", qty);
-  const p = chosenAssocie(card, ref);
-  if (p) {
+  for (const p of sel) {
     const q = (Number(p.quantite) || 0) * qty;
     if (q > 0) accumulate(acc, p.code_article, p.reference, p.description, q);
   }
 }
 
-/** Nomenclature : agrège les cartes utilisées dans les racks + leur embase choisie (hors slots virtuels). */
+/** Nomenclature : agrège les cartes utilisées dans les racks + leurs produits associés retenus (hors slots virtuels). */
 export function buildPanierFromRacks(racks: Rack[], catalogue: Carte[]): PanierItem[] {
   const acc = new Map<string, PanierItem>();
   for (const r of racks) {
@@ -43,7 +58,7 @@ export function buildPanierFromRacks(racks: Rack[], catalogue: Carte[]): PanierI
       if (s.virtuel || !s.carte_id) continue;
       const c = catalogue.find((x) => x.id === s.carte_id);
       if (!c) continue;
-      addCarteAndAssocie(acc, c, 1, s.produitAssocieRef);
+      addCarteAndAssocies(acc, c, 1, selectedAssocies(c, s));
     }
   }
   return [...acc.values()].sort((a, b) => (a.reference || "").localeCompare(b.reference || ""));
@@ -53,10 +68,10 @@ export function carteToItem(card: Carte, quantite = 1): PanierItem {
   return { id: newId(), code_article: card.code_article || "", reference: card.reference || "", description: card.description || "", quantite, prixUnitaireAchat: 0 };
 }
 
-/** Une carte + son produit associé par défaut (1er du catalogue), prêts à fusionner dans un panier. */
+/** Une carte + ses produits associés par défaut (CPU : tous ; E/S : la 1ʳᵉ embase), prêts à fusionner. */
 export function expandCarteItems(card: Carte, quantite = 1): PanierItem[] {
   const acc = new Map<string, PanierItem>();
-  addCarteAndAssocie(acc, card, quantite);
+  addCarteAndAssocies(acc, card, quantite, selectedAssocies(card));
   return [...acc.values()];
 }
 

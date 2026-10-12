@@ -21,6 +21,7 @@ import { useConfirm } from "@/components/common/ConfirmProvider";
 import * as XLSX from "xlsx";
 import { parseEplanRows, parseIoList, mapImportedByAddress, type ImportedSignal } from "@/lib/eplanImport";
 import { normalizeAdresse } from "@/lib/addressing";
+import { exportFilename } from "@/lib/projectName";
 
 const EMPTY = { adresse: "", tag: "", description: "", type: "TOR_E", localisation: "", rack: "0", slot: "0", voie: "0", reserve: false };
 
@@ -150,7 +151,7 @@ export default function ListeEsPage() {
     load();
   };
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     const headers = ["tag", "description", "type", "localisation", "rack", "slot", "voie", "adresse", "reserve", "commentaire"];
     const csv = [headers.join(";")]
       .concat(signaux.map((s) => headers.map((h) => `"${String((s as unknown as Record<string, unknown>)[h] ?? "")}"`).join(";")))
@@ -158,7 +159,7 @@ export default function ListeEsPage() {
     const blob = new Blob(["﻿" + csv], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "liste_es.csv";
+    a.download = await exportFilename("liste_es", "csv");
     a.click();
   };
 

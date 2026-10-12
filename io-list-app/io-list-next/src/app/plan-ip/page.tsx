@@ -19,6 +19,7 @@ import * as XLSX from "xlsx";
 import { API } from "@/lib/apiClient";
 import type { Carte, Rack, Equipement } from "@/lib/domain";
 import { isIpType, protocoleForMarque, TYPE_LABELS_COURT, extractCardShort } from "@/lib/constants";
+import { exportFilename } from "@/lib/projectName";
 import { useToast } from "@/components/common/ToastProvider";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 
@@ -127,7 +128,7 @@ export default function PlanIpPage() {
     toast("IHM supprimée", "warning");
   };
 
-  const exportXlsx = () => {
+  const exportXlsx = async () => {
     const ipPlan: string[][] = [["IP", "Mac", "Description", "Reference", "Serial Number", "Firmware", "Version", "Communication Protocol"]];
     rows.forEach((r) => ipPlan.push([ipMap[r.key] ?? r.ip, macMap[r.key] ?? r.mac, `${r.who} - ${r.desc}`, r.reference, "", "", "", r.protocole]));
     const networks: string[][] = [["Network", "Protocol", "Address Range", "Mask", "Gateway"]];
@@ -137,7 +138,7 @@ export default function PlanIpPage() {
     const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-    a.download = "Plan_IP.xlsx";
+    a.download = await exportFilename("Plan_IP", "xlsx");
     a.click();
   };
 
