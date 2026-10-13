@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
@@ -37,7 +38,7 @@ export default function IoPlcPage() {
   const [selectedExtension, setSelectedExtension] = React.useState<string | null>(null);
   const [rackDialog, setRackDialog] = React.useState<{ open: boolean; mode: RackDialogMode }>({ open: false, mode: "automate" });
   const [addCardOpen, setAddCardOpen] = React.useState(false);
-  const [cardClipboard, setCardClipboard] = React.useState<{ carteId: string; ref: string } | null>(null);
+  const [cardClipboard, setCardClipboard] = React.useState<{ carteId: string; ref: string }[]>([]);
   const [pasteQty, setPasteQty] = React.useState("1");
 
   const load = React.useCallback(async () => {
@@ -96,21 +97,24 @@ export default function IoPlcPage() {
     setAddCardOpen(true);
   };
 
-  // Copier / coller de carte : copie la référence d'un slot, colle-la (×N) dans l'armoire sélectionnée.
+  // Copier / coller de cartes : empile plusieurs cartes, colle l'ensemble (×N) dans l'armoire sélectionnée.
   const copyCard = (carteId: string) => {
     const c = catalogue.find((x) => x.id === carteId);
     if (!c) return;
-    setCardClipboard({ carteId, ref: c.reference || "carte" });
-    toast(`Carte copiée : ${c.reference}`, "success");
+    setCardClipboard((prev) => [...prev, { carteId, ref: c.reference || "carte" }]);
+    toast(`Ajoutée au presse‑papiers : ${c.reference}`, "success");
   };
   // Armoire cible du collage : l'armoire du slot sélectionné, sinon l'extension / l'automate sélectionné.
   const pasteTargetId = selectedRack || selectedExtension || selectedAutomate || racks[0]?.id || "";
   const pasteCard = async () => {
-    if (!cardClipboard) return;
+    if (!cardClipboard.length) return;
     if (!pasteTargetId) { toast("Sélectionne une armoire cible", "info"); return; }
-    const nombre = Math.max(1, parseInt(pasteQty) || 1);
-    await API.addSlot(pasteTargetId, { carte_id: cardClipboard.carteId, nombre });
-    toast(`${nombre} carte(s) collée(s)`, "success");
+    const repeat = Math.max(1, parseInt(pasteQty) || 1);
+    let total = 0;
+    for (let i = 0; i < repeat; i++) {
+      for (const c of cardClipboard) { await API.addSlot(pasteTargetId, { carte_id: c.carteId, nombre: 1 }); total++; }
+    }
+    toast(`${total} carte(s) collée(s)`, "success");
     load();
   };
 
@@ -163,13 +167,22 @@ export default function IoPlcPage() {
             <Button size="small" variant="contained" color="success" onClick={onAddCardClick}>+ Carte</Button>
             <Button size="small" variant="outlined" onClick={exportXlsx} disabled={!hasAutomate}>📥 Export .xlsx</Button>
           </Stack>
-          {cardClipboard && (
-            <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>Presse‑papiers :</Typography>
-              <Button size="small" variant="contained" color="secondary" onClick={pasteCard}>📥 Coller « {cardClipboard.ref} »</Button>
-              <TextField size="small" type="number" value={pasteQty} onChange={(e) => setPasteQty(e.target.value)} slotProps={{ htmlInput: { min: 1, max: 20 } }} sx={{ width: 72 }} label="×" />
-              <Button size="small" color="inherit" onClick={() => setCardClipboard(null)} title="Vider le presse‑papiers">✕</Button>
-            </Stack>
+          {cardClipboard.length > 0 && (
+            <Box sx={{ mt: 1 }}>
+              <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap", gap: 0.5, mb: 1 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ alignSelf: "center", mr: 0.5 }}>
+                  Presse‑papiers ({cardClipboard.length}) :
+                </Typography>
+                {cardClipboard.map((c, i) => (
+                  <Chip key={i} size="small" label={c.ref} onDelete={() => setCardClipboard((prev) => prev.filter((_, idx) => idx !== i))} />
+                ))}
+              </Stack>
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                <Button size="small" variant="contained" color="secondary" onClick={pasteCard}>📥 Coller ({cardClipboard.length} carte{cardClipboard.length > 1 ? "s" : ""})</Button>
+                <TextField size="small" type="number" value={pasteQty} onChange={(e) => setPasteQty(e.target.value)} slotProps={{ htmlInput: { min: 1, max: 20 } }} sx={{ width: 72 }} label="× (répéter)" />
+                <Button size="small" color="inherit" onClick={() => setCardClipboard([])} title="Vider le presse‑papiers">✕ Vider</Button>
+              </Stack>
+            </Box>
           )}
         </Box>
         <Box sx={{ p: 1, overflow: "auto", flex: 1 }}>

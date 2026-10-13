@@ -75,9 +75,10 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - **Taux d'occupation par carte** affiché dans l'arbre (utilisés/total + badge % coloré).
 - Champ **IP** (et **MAC**) par équipement (CPU / tête de station / switch).
 - Icône automate (puce) au lieu d'un ordinateur.
-- **Copier‑coller de cartes** : bouton « 📋 Copier » dans le détail d'une carte → un bandeau
-  « 📥 Coller « réf » ×N » dans la barre Structure Hardware ajoute N copies de la carte dans
-  l'armoire sélectionnée (moyen rapide d'ajouter une ou plusieurs cartes identiques).
+- **Copier‑coller de cartes (multi)** : bouton « 📋 Copier » dans le détail d'une carte **empile** la carte
+  dans un presse‑papiers (plusieurs cartes différentes, puces supprimables). Le bandeau « 📥 Coller (N cartes) »
+  dans la barre Structure Hardware ajoute **tout l'ensemble** dans l'armoire sélectionnée, avec un facteur
+  « × (répéter) » — moyen rapide d'ajouter une ou plusieurs cartes.
 - **Renommer l'automate (PLC) et son armoire principale** depuis la vue automate (champs éditables).
 - **Remplacer le CPU ou une carte** depuis le détail d'un module : sélecteur d'une autre référence du
   **même type** + bouton. Les signaux rattachés (position rack/slot/voie) sont conservés ; pour un CPU, les
