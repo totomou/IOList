@@ -76,6 +76,8 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
   Le rattachement est **scopé au PLC du signal** : un signal ne peut plus être collé sur un autre automate
   partageant la même adresse (correction d'un bug qui faisait « changer de PLC » certaines variables).
 - **Fond de carte coloré** dans l'arbre selon la couleur du produit associé actif (voir Catalogue).
+- **Carte supprimée du catalogue** : le détail du module affiche un avertissement et permet **quand même de la
+  remplacer** (sélection parmi toutes les cartes du catalogue) au lieu de bloquer sur « Carte introuvable ».
 - **Taux d'occupation par carte** affiché dans l'arbre (utilisés/total + badge % coloré).
 - Champ **IP** (et **MAC**) par équipement (CPU / tête de station / switch).
 - Icône automate (puce) au lieu d'un ordinateur.

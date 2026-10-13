@@ -14,6 +14,7 @@ import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Autocomplete from "@mui/material/Autocomplete";
 import Chip from "@mui/material/Chip";
+import Alert from "@mui/material/Alert";
 import Checkbox from "@mui/material/Checkbox";
 import FormGroup from "@mui/material/FormGroup";
 import FormControlLabel from "@mui/material/FormControlLabel";
@@ -130,7 +131,29 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
     setIp(slot?.ip ?? fromCard);
   }, [rack.id, slotIndex, slot?.ip, c?.adresse_ip]);
 
-  if (!slot || !c) return <Typography sx={{ p: 2 }}>Carte introuvable</Typography>;
+  if (!slot) return <Typography sx={{ p: 2 }}>Slot introuvable</Typography>;
+
+  // Carte introuvable au catalogue (supprimée) : on affiche un panneau minimal permettant
+  // tout de même de la remplacer par une carte valide (ou de supprimer le slot).
+  if (!c) {
+    return (
+      <Box>
+        <Typography variant="h2" gutterBottom>Module {slotIndex}</Typography>
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          La carte de ce module est <b>introuvable au catalogue</b> (supprimée). Choisis une carte de remplacement ci-dessous.
+        </Alert>
+        {!slot.virtuel && (
+          <RemplacerCarte card={undefined} rackId={rack.id} slotIndex={slotIndex} catalogue={catalogue} onReload={onReload} />
+        )}
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          <Button size="small" variant="outlined" onClick={() => onMove(-1)} disabled={slot.verrouille}>↑ Monter</Button>
+          <Button size="small" variant="outlined" onClick={() => onMove(1)} disabled={slot.verrouille}>↓ Descendre</Button>
+          <Button size="small" variant="contained" color="error" disabled={slot.verrouille}
+            onClick={async () => { if (await confirm("Supprimer ce slot ?")) onDelete(); }}>🗑️ Supprimer</Button>
+        </Stack>
+      </Box>
+    );
+  }
 
   const desc = slot.virtuel
     ? `E/S intégrées CPU — ${nbVoies}${TYPE_LABELS_COURT[typeC]}`
@@ -269,14 +292,18 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
   );
 }
 
-/** Remplace la carte d'un slot (CPU ou carte E/S) par une autre du même type (signaux préservés). */
+/** Remplace la carte d'un slot. Carte du même type par défaut ; si la carte d'origine est
+ *  absente/supprimée (`card` indéfinie), on propose toutes les cartes du catalogue. Signaux préservés. */
 function RemplacerCarte({ card, rackId, slotIndex, catalogue, onReload }: {
-  card: Carte; rackId: string; slotIndex: number; catalogue: Carte[]; onReload: () => void;
+  card?: Carte; rackId: string; slotIndex: number; catalogue: Carte[]; onReload: () => void;
 }) {
   const { toast } = useToast();
   const [sel, setSel] = React.useState<Carte | null>(null);
-  const estCpu = card.type === "CPU";
-  const options = React.useMemo(() => catalogue.filter((x) => x.type === card.type && x.id !== card.id), [catalogue, card]);
+  const estCpu = card?.type === "CPU";
+  const options = React.useMemo(
+    () => (card ? catalogue.filter((x) => x.type === card.type && x.id !== card.id) : catalogue),
+    [catalogue, card],
+  );
 
   const replace = async () => {
     if (!sel) return;
@@ -286,6 +313,8 @@ function RemplacerCarte({ card, rackId, slotIndex, catalogue, onReload }: {
     onReload();
   };
 
+  const label = estCpu ? "Autre CPU du catalogue" : (card ? "Autre carte (même type)" : "Carte de remplacement");
+
   return (
     <Box sx={{ mb: 3 }}>
       <Typography variant="overline">{estCpu ? "Remplacer le CPU" : "Remplacer la carte"}</Typography>
@@ -293,10 +322,10 @@ function RemplacerCarte({ card, rackId, slotIndex, catalogue, onReload }: {
         <Autocomplete
           sx={{ flex: 1, minWidth: 300 }} options={options} value={sel}
           onChange={(_e, v) => setSel(v)} getOptionKey={(o) => o.id}
-          getOptionLabel={(o) => `${o.reference}${o.code_article ? ` (${o.code_article})` : ""} — ${extractCardShort(o.description) || o.description}`}
+          getOptionLabel={(o) => `${TYPE_LABELS_COURT[o.type] || o.type} — ${o.reference}${o.code_article ? ` (${o.code_article})` : ""} — ${extractCardShort(o.description) || o.description}`}
           isOptionEqualToValue={(o, v) => o.id === v.id}
-          renderInput={(params) => <TextField {...params} size="small" label={estCpu ? "Autre CPU du catalogue" : "Autre carte (même type)"} />}
-          noOptionsText={`Aucune autre carte de type ${card.type} au catalogue`}
+          renderInput={(params) => <TextField {...params} size="small" label={label} />}
+          noOptionsText={card ? `Aucune autre carte de type ${card.type} au catalogue` : "Aucune carte au catalogue"}
         />
         <Button variant="outlined" onClick={replace} disabled={!sel}>🔀 Remplacer</Button>
       </Stack>
