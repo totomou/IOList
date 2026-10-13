@@ -1,7 +1,7 @@
 // Helpers serveur pour les racks (réutilisés par les routes rack/*)
 import { readJson, writeJson, log } from "./storage";
 import type { Rack, Slot, Carte, Signal } from "./domain";
-import { buildAddressMap, buildReverseAddressMap, normalizeAdresse, addrKey } from "./addressing";
+import { buildAddressMap, buildReverseAddressMap, normalizeAdresse, addrKey, type AddressTarget } from "./addressing";
 
 const FILE = "rack.json";
 const CATALOGUE = "catalogue.json";
@@ -25,7 +25,20 @@ function syncSignauxToStructure(racks: Rack[]) {
   if (!data.signaux.length) return;
   const catalogue = readJson<{ cartes: Carte[] }>(CATALOGUE, { cartes: [] }).cartes;
   const fwd = buildAddressMap(racks, catalogue);
-  const rev = buildReverseAddressMap(racks, catalogue);
+
+  // PLC (automate) propriétaire de chaque rack : principal = son id ; extension = automate_id.
+  // Chaque PLC a son propre espace d'adresses → le rattachement par adresse doit rester DANS le PLC
+  // du signal, sinon un signal se retrouve collé sur un autre automate partageant la même adresse.
+  const rackPlc = new Map<number, string>();
+  for (const r of racks) rackPlc.set(r.numero, r.type === "principal" ? r.id : (r.automate_id || ""));
+  const revByPlc = new Map<string, Record<string, AddressTarget>>();
+  const revFor = (plcId: string | undefined): Record<string, AddressTarget> | null => {
+    if (!plcId) return null;
+    let m = revByPlc.get(plcId);
+    if (!m) { m = buildReverseAddressMap(racks, catalogue, plcId); revByPlc.set(plcId, m); }
+    return m;
+  };
+
   let changed = 0;
   const signaux = data.signaux.map((s) => {
     if (s.carte_id) {
@@ -35,7 +48,9 @@ function syncSignauxToStructure(racks: Rack[]) {
       if (adr && adr !== s.adresse) { changed++; return { ...s, adresse: adr }; }
       return s;
     }
-    // Non rattaché : rattachement au bon module d'après l'adresse
+    // Non rattaché : rattachement au bon module d'après l'adresse, UNIQUEMENT dans le PLC du signal.
+    const rev = revFor(rackPlc.get(s.rack));
+    if (!rev) return s; // PLC du signal inconnu → on ne devine pas (on ne change pas de PLC).
     const hit = rev[normalizeAdresse(s.adresse || "")];
     if (!hit) return s;
     changed++;
