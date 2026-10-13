@@ -165,7 +165,7 @@ export default function PlanIpPage() {
         <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
           <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
             {rows.length} interface(s) réseau (CPU · tête de station · switch · IHM) — {filled} avec une IP renseignée.
-            L&apos;IP est éditable ici et synchronisée avec la vue I/O PLC.
+            L&apos;IP est éditable ici et synchronisée avec la vue HW Config.
           </Typography>
           <Button variant="contained" onClick={exportXlsx} disabled={!rows.length}>📥 Exporter (.xlsx)</Button>
         </Stack>
@@ -212,7 +212,7 @@ export default function PlanIpPage() {
           </TableHead>
           <TableBody>
             {rows.length === 0 && (
-              <TableRow><TableCell colSpan={10} sx={{ color: "text.secondary", textAlign: "center", py: 3 }}>Aucune interface réseau — ajoutez un automate/switch dans I/O PLC, ou une IHM ci-dessus.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={10} sx={{ color: "text.secondary", textAlign: "center", py: 3 }}>Aucune interface réseau — ajoutez un automate/switch dans HW Config, ou une IHM ci-dessus.</TableCell></TableRow>
             )}
             {rows.map((r) => (
               <TableRow key={r.key} hover>

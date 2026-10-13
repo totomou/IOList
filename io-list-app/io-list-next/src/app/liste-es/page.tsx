@@ -405,7 +405,7 @@ export default function ListeEsPage() {
                   </Stack>
                 ))}
                 {automates.length === 0 && (
-                  <Typography variant="body2" sx={{ color: "warning.main" }}>Aucun automate dans le projet — crée d&apos;abord la structure (I/O PLC) ; les signaux seront importés non rattachés.</Typography>
+                  <Typography variant="body2" sx={{ color: "warning.main" }}>Aucun automate dans le projet — crée d&apos;abord la structure (HW Config) ; les signaux seront importés non rattachés.</Typography>
                 )}
               </Stack>
             ) : (

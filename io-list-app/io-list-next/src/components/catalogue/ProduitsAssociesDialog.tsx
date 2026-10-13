@@ -120,7 +120,7 @@ export default function ProduitsAssociesDialog({ carte, catalogue, onClose, onSa
       <DialogContent dividers>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Déclare ici les produits associés possibles (embases d&apos;une carte E/S, accessoires d&apos;un CPU ou d&apos;une tête
-          de station…). Dans <b>I/O PLC</b>, chaque carte posée retient ses produits (une <b>embase unique</b> pour une carte
+          de station…). Dans <b>HW Config</b>, chaque carte posée retient ses produits (une <b>embase unique</b> pour une carte
           E/S, <b>plusieurs</b> pour un CPU) ; ils sont <b>reportés automatiquement au panier</b> — <code>quantité</code>
           exemplaires par carte posée.
         </Typography>
@@ -173,7 +173,7 @@ export default function ProduitsAssociesDialog({ carte, catalogue, onClose, onSa
                 </TableCell>
                 <TableCell>
                   <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                    <input type="color" value={p.couleur || "#ffffff"} title="Couleur de fond dans l'arbre I/O PLC"
+                    <input type="color" value={p.couleur || "#ffffff"} title="Couleur de fond dans l'arbre HW Config"
                       onChange={(e) => setColor(i, e.target.value)}
                       style={{ width: 30, height: 26, border: "1px solid #ccc", borderRadius: 4, padding: 0, cursor: "pointer" }} />
                     {p.couleur

@@ -22,7 +22,7 @@ const PAGES = [
   { href: "/", label: "Accueil" },
   { href: "/catalogue", label: "🗂️ Catalogue" },
   { href: "/liste-es", label: "📋 Liste E/S" },
-  { href: "/io-plc", label: "📟 I/O PLC" },
+  { href: "/io-plc", label: "📟 HW Config" },
   { href: "/plan-ip", label: "🌐 Plan IP" },
   { href: "/panier", label: "🛒 Panier" },
   { href: "/generation", label: "🛠️ Génération" },
