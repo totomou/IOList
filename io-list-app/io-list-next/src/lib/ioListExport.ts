@@ -1,5 +1,5 @@
 // Export de la structure I/O PLC au format « IO List » Clauger (modèle 7210), mise en forme exacte.
-// Colonnes : Card type | Chanel | Address | Item | Description | Brand | Hardware | Spare(type).
+// Colonnes : Card type | Chanel | Address | Item | Description | Localisation | Brand | Hardware | Spare(type).
 // (colonnes Test elec / Type de cable / Accessoire / Commentaire / Métré / Module retirées)
 import * as XLSX from "xlsx-js-style";
 import type { Carte, Rack, Signal, Slot } from "./domain";
@@ -45,7 +45,7 @@ export function buildIoListArrayBuffer(racks: Rack[], catalogue: Carte[], signau
     const ws: Record<string, unknown> = {};
     const merges: { s: { r: number; c: number }; e: { r: number; c: number } }[] = [];
     let maxR = 0;
-    const NC = 8; // A(0)..I(8)
+    const NC = 9; // A(0)..J(9)
     const put = (r: number, c: number, v: string | number, s: object, num = false) => {
       ws[XLSX.utils.encode_cell({ r, c })] = { v, t: num ? "n" : "s", s };
       if (r > maxR) maxR = r;
@@ -77,7 +77,7 @@ export function buildIoListArrayBuffer(racks: Rack[], catalogue: Carte[], signau
     R += 1;
 
     // En-tête du tableau
-    ["Card type", "Chanel", "Address", "Item", "Description", "Brand", "Hardware", "Spare"].forEach((h, i) => put(R, 1 + i, h, S_HEAD));
+    ["Card type", "Chanel", "Address", "Item", "Description", "Localisation", "Brand", "Hardware", "Spare"].forEach((h, i) => put(R, 1 + i, h, S_HEAD));
     R++;
 
     // Blocs de cartes
@@ -96,9 +96,10 @@ export function buildIoListArrayBuffer(racks: Rack[], catalogue: Carte[], signau
         put(R, 3, addr[addrKey(rack.numero, si, v)] || "", S_CELL);
         put(R, 4, tag, S_CELL);
         put(R, 5, s?.description || "", S_CELL);
-        put(R, 6, card?.marque || "", S_CELL);
-        put(R, 7, card?.reference || "", S_BOLD);
-        put(R, 8, short + (reserve ? "®" : ""), S_CELL);
+        put(R, 6, s?.localisation || "", S_CELL);
+        put(R, 7, card?.marque || "", S_CELL);
+        put(R, 8, card?.reference || "", S_BOLD);
+        put(R, 9, short + (reserve ? "®" : ""), S_CELL);
         R++;
       }
       ws[XLSX.utils.encode_cell({ r: blockStart, c: 1 })] = { v: `${info.nb}${short}`, t: "s", s: S_BOLD };
@@ -106,7 +107,7 @@ export function buildIoListArrayBuffer(racks: Rack[], catalogue: Carte[], signau
     }));
 
     ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: NC } });
-    ws["!cols"] = [3.09, 16.82, 12.82, 20.73, 31.27, 96.36, 53.09, 26.09, 13.27].map((wch) => ({ wch }));
+    ws["!cols"] = [3.09, 16.82, 12.82, 20.73, 31.27, 96.36, 31.27, 53.09, 26.09, 13.27].map((wch) => ({ wch }));
     ws["!merges"] = merges;
     XLSX.utils.book_append_sheet(wb, ws, `I-O PLC${idx + 1}`.slice(0, 31));
   });

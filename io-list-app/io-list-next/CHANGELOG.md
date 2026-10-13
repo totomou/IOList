@@ -88,7 +88,8 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - **Export .xlsx** au format « IO List » Clauger (modèle 7210), **mise en forme fidèle au modèle** (via
   `xlsx-js-style`) : police Arial 10, tout centré, bordures fines, en-têtes récap + tableau en gris #BFBFBF gras,
   colonne « Spare » du récap en %, largeurs de colonnes exactes, « Card type » gras + fusion verticale par bloc,
-  suffixe ® pour les réserves. Colonnes Test elec / cable / Accessoire / Commentaire / Métré / Module retirées.
+  suffixe ® pour les réserves. Colonnes : Card type / Chanel / Address / Item / Description / **Localisation** /
+  Brand / Hardware / Spare (Test elec / cable / Accessoire / Commentaire / Métré / Module retirées).
   Boutons dans la barre I/O PLC et dans le Bilan de l'automate.
 
 ## Plan IP
