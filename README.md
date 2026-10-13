@@ -20,16 +20,15 @@ L'application se trouve dans **[`io-list-app/io-list-next`](io-list-app/io-list-
 
 ## Installation & lancement (Windows)
 
-Prérequis : **[Node.js](https://nodejs.org) (LTS)**.
-
 **Première fois** — double‑cliquer :
 
 ```
 io-list-app\io-list-next\Installer-Generateur-ES.bat
 ```
 
-Il vérifie Node.js, installe les dépendances (`npm install`), **compile l'application** (`npm run build`)
-et crée un raccourci **« Generateur E-S »** sur le Bureau.
+Il **installe Node.js (LTS) automatiquement** s'il est absent (via winget, sinon téléchargement du MSI officiel —
+une autorisation Windows peut être demandée), installe les dépendances (`npm install`), **compile l'application**
+(`npm run build`) et crée un raccourci **« Generateur E-S »** sur le Bureau.
 
 **Ensuite** — lancer via le raccourci Bureau, ou :
 

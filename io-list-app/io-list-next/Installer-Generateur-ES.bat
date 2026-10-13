@@ -10,15 +10,30 @@ echo    Installation - Generateur E/S Automate
 echo ================================================
 echo.
 
-rem 1) Verifier Node.js
+rem 1) Verifier / installer Node.js automatiquement
 where node >nul 2>nul
 if errorlevel 1 (
-  echo [ERREUR] Node.js introuvable.
-  echo Installe Node.js ^(LTS^) depuis https://nodejs.org puis relance ce script.
-  start "" https://nodejs.org/fr/download
-  echo.
-  pause
-  exit /b 1
+  echo Node.js introuvable - tentative d'installation automatique...
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install-node.ps1"
+  if errorlevel 1 (
+    echo.
+    echo [ERREUR] Node.js n'a pas pu etre installe automatiquement.
+    echo Installe-le manuellement depuis https://nodejs.org puis relance ce script.
+    start "" https://nodejs.org/fr/download
+    echo.
+    pause
+    exit /b 1
+  )
+  rem Rafraichir le PATH de la session courante (le MSI l'ajoute au PATH systeme)
+  set "PATH=%PATH%;C:\Program Files\nodejs"
+  where node >nul 2>nul
+  if errorlevel 1 (
+    echo.
+    echo [INFO] Node.js est installe mais pas encore visible dans cette fenetre.
+    echo Ferme cette fenetre et relance l'installeur pour terminer.
+    pause
+    exit /b 1
+  )
 )
 for /f "delims=" %%v in ('node -v') do echo Node.js detecte : %%v
 echo.
