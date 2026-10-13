@@ -37,6 +37,8 @@ export default function IoPlcPage() {
   const [selectedExtension, setSelectedExtension] = React.useState<string | null>(null);
   const [rackDialog, setRackDialog] = React.useState<{ open: boolean; mode: RackDialogMode }>({ open: false, mode: "automate" });
   const [addCardOpen, setAddCardOpen] = React.useState(false);
+  const [cardClipboard, setCardClipboard] = React.useState<{ carteId: string; ref: string } | null>(null);
+  const [pasteQty, setPasteQty] = React.useState("1");
 
   const load = React.useCallback(async () => {
     const [r, c, s] = await Promise.all([API.getRacks(), API.getCatalogue(), API.getSignaux()]);
@@ -94,6 +96,24 @@ export default function IoPlcPage() {
     setAddCardOpen(true);
   };
 
+  // Copier / coller de carte : copie la référence d'un slot, colle-la (×N) dans l'armoire sélectionnée.
+  const copyCard = (carteId: string) => {
+    const c = catalogue.find((x) => x.id === carteId);
+    if (!c) return;
+    setCardClipboard({ carteId, ref: c.reference || "carte" });
+    toast(`Carte copiée : ${c.reference}`, "success");
+  };
+  // Armoire cible du collage : l'armoire du slot sélectionné, sinon l'extension / l'automate sélectionné.
+  const pasteTargetId = selectedRack || selectedExtension || selectedAutomate || racks[0]?.id || "";
+  const pasteCard = async () => {
+    if (!cardClipboard) return;
+    if (!pasteTargetId) { toast("Sélectionne une armoire cible", "info"); return; }
+    const nombre = Math.max(1, parseInt(pasteQty) || 1);
+    await API.addSlot(pasteTargetId, { carte_id: cardClipboard.carteId, nombre });
+    toast(`${nombre} carte(s) collée(s)`, "success");
+    load();
+  };
+
   const exportXlsx = async () => {
     const buf = buildIoListArrayBuffer(racks, catalogue, signaux);
     if (!buf) { toast("Aucun automate à exporter", "info"); return; }
@@ -143,6 +163,14 @@ export default function IoPlcPage() {
             <Button size="small" variant="contained" color="success" onClick={onAddCardClick}>+ Carte</Button>
             <Button size="small" variant="outlined" onClick={exportXlsx} disabled={!hasAutomate}>📥 Export .xlsx</Button>
           </Stack>
+          {cardClipboard && (
+            <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>Presse‑papiers :</Typography>
+              <Button size="small" variant="contained" color="secondary" onClick={pasteCard}>📥 Coller « {cardClipboard.ref} »</Button>
+              <TextField size="small" type="number" value={pasteQty} onChange={(e) => setPasteQty(e.target.value)} slotProps={{ htmlInput: { min: 1, max: 20 } }} sx={{ width: 72 }} label="×" />
+              <Button size="small" color="inherit" onClick={() => setCardClipboard(null)} title="Vider le presse‑papiers">✕</Button>
+            </Stack>
+          )}
         </Box>
         <Box sx={{ p: 1, overflow: "auto", flex: 1 }}>
           <HardwareTree
@@ -171,6 +199,7 @@ export default function IoPlcPage() {
             onReload={load}
             onMove={(d) => moveSlot(rack.id, selectedSlot, selectedSlot + d)}
             onDelete={deleteSelectedSlot}
+            onCopy={copyCard}
           />
         ) : (
           <Box sx={{ textAlign: "center", color: "text.secondary", mt: 8 }}>

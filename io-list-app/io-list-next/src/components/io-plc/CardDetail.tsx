@@ -34,6 +34,7 @@ interface Props {
   onReload: () => void;
   onMove: (direction: -1 | 1) => void;
   onDelete: () => void;
+  onCopy?: (carteId: string) => void;
 }
 
 function MetaBlock({ label, children, color }: { label: string; children: React.ReactNode; color?: string }) {
@@ -45,7 +46,7 @@ function MetaBlock({ label, children, color }: { label: string; children: React.
   );
 }
 
-export default function CardDetail({ rack, slotIndex, catalogue, signaux, addressMap, onReload, onMove, onDelete }: Props) {
+export default function CardDetail({ rack, slotIndex, catalogue, signaux, addressMap, onReload, onMove, onDelete, onCopy }: Props) {
   const { toast } = useToast();
   const confirm = useConfirm();
   const slot = rack.slots[slotIndex];
@@ -254,6 +255,9 @@ export default function CardDetail({ rack, slotIndex, catalogue, signaux, addres
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <Button size="small" variant="outlined" onClick={() => onMove(-1)} disabled={slot.verrouille}>↑ Monter</Button>
         <Button size="small" variant="outlined" onClick={() => onMove(1)} disabled={slot.verrouille}>↓ Descendre</Button>
+        {!slot.virtuel && onCopy && (
+          <Button size="small" variant="outlined" color="secondary" onClick={() => onCopy(c.id)}>📋 Copier</Button>
+        )}
         <Button size="small" variant="contained" color="error" onClick={supprimer} disabled={slot.verrouille}>🗑️ Supprimer</Button>
         {Object.keys(editing).length > 0 && (
           <Typography variant="caption" sx={{ ml: "auto", color: saveState === "saved" ? "success.main" : "text.secondary" }}>
