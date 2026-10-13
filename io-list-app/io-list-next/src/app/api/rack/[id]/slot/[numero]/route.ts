@@ -15,6 +15,8 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string; num
   if (n < 0 || n >= rack.slots.length) return NextResponse.json({ error: "Numéro invalide" }, { status: 400 });
   if (body.ip !== undefined) rack.slots[n].ip = body.ip;
   if (body.mac !== undefined) rack.slots[n].mac = body.mac;
+  if (body.masque !== undefined) rack.slots[n].masque = body.masque;
+  if (body.passerelle !== undefined) rack.slots[n].passerelle = body.passerelle;
   if (body.produitAssocieRef !== undefined) {
     rack.slots[n].produitAssocieRef = body.produitAssocieRef ? String(body.produitAssocieRef) : undefined;
   }

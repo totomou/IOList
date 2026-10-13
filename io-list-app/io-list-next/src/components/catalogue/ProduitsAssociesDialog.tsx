@@ -91,6 +91,8 @@ export default function ProduitsAssociesDialog({ carte, catalogue, onClose, onSa
   };
 
   const setQ = (i: number, v: string) => setList((prev) => prev.map((p, idx) => idx === i ? { ...p, quantite: Math.max(1, parseInt(v) || 1) } : p));
+  const setColor = (i: number, v: string) => setList((prev) => prev.map((p, idx) => idx === i ? { ...p, couleur: v } : p));
+  const clearColor = (i: number) => setList((prev) => prev.map((p, idx) => idx === i ? { ...p, couleur: "" } : p));
   const remove = (i: number) => setList((prev) => prev.filter((_, idx) => idx !== i));
 
   const save = async () => {
@@ -152,12 +154,13 @@ export default function ProduitsAssociesDialog({ carte, catalogue, onClose, onSa
               <TableCell>Code article</TableCell>
               <TableCell>Description</TableCell>
               <TableCell sx={{ width: 90 }}>Qté / carte</TableCell>
+              <TableCell sx={{ width: 110 }}>Couleur</TableCell>
               <TableCell sx={{ width: 48 }}></TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {list.length === 0 && (
-              <TableRow><TableCell colSpan={5} sx={{ textAlign: "center", color: "text.secondary", py: 3 }}>Aucun produit associé.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} sx={{ textAlign: "center", color: "text.secondary", py: 3 }}>Aucun produit associé.</TableCell></TableRow>
             )}
             {list.map((p, i) => (
               <TableRow key={`${p.code_article}||${p.reference}||${i}`} hover>
@@ -167,6 +170,16 @@ export default function ProduitsAssociesDialog({ carte, catalogue, onClose, onSa
                 <TableCell>
                   <TextField size="small" variant="standard" type="number" value={p.quantite}
                     onChange={(e) => setQ(i, e.target.value)} sx={{ width: 70 }} slotProps={{ htmlInput: { min: 1 } }} />
+                </TableCell>
+                <TableCell>
+                  <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                    <input type="color" value={p.couleur || "#ffffff"} title="Couleur de fond dans l'arbre I/O PLC"
+                      onChange={(e) => setColor(i, e.target.value)}
+                      style={{ width: 30, height: 26, border: "1px solid #ccc", borderRadius: 4, padding: 0, cursor: "pointer" }} />
+                    {p.couleur
+                      ? <IconButton size="small" onClick={() => clearColor(i)} title="Transparent"><DeleteIcon fontSize="small" /></IconButton>
+                      : <Typography variant="caption" color="text.secondary">transp.</Typography>}
+                  </Stack>
                 </TableCell>
                 <TableCell><IconButton size="small" color="error" onClick={() => remove(i)}><DeleteIcon fontSize="small" /></IconButton></TableCell>
               </TableRow>

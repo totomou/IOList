@@ -16,7 +16,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { API } from "@/lib/apiClient";
-import type { Carte, Rack, PanierItem } from "@/lib/domain";
+import type { Carte, Rack, PanierItem, Equipement } from "@/lib/domain";
 import { buildPanierFromRacks, expandCarteItems, mergeItems, selectedAssocies, panierCsv } from "@/lib/panier";
 import { extractCardShort } from "@/lib/constants";
 import { exportFilename } from "@/lib/projectName";
@@ -29,9 +29,10 @@ export default function PanierPage() {
   const [items, setItems] = React.useState<PanierItem[]>([]);
   const [racks, setRacks] = React.useState<Rack[]>([]);
   const [catalogue, setCatalogue] = React.useState<Carte[]>([]);
+  const [equipements, setEquipements] = React.useState<Equipement[]>([]);
 
   React.useEffect(() => {
-    Promise.all([API.getPanier(), API.getRacks(), API.getCatalogue()]).then(([p, r, c]) => { setItems(p); setRacks(r); setCatalogue(c); });
+    Promise.all([API.getPanier(), API.getRacks(), API.getCatalogue(), API.getEquipements()]).then(([p, r, c, e]) => { setItems(p); setRacks(r); setCatalogue(c); setEquipements(e); });
   }, []);
 
   const persist = (next: PanierItem[]) => { setItems(next); API.savePanier(next); };
@@ -49,8 +50,8 @@ export default function PanierPage() {
   const removeItem = (id: string) => persist(items.filter((it) => it.id !== id));
 
   const genFromRacks = async () => {
-    if (items.length && !(await confirm("Remplacer le panier par la nomenclature du projet (cartes utilisées dans les racks) ?"))) return;
-    const next = buildPanierFromRacks(racks, catalogue);
+    if (items.length && !(await confirm("Remplacer le panier par la nomenclature du projet (cartes des racks + IHM) ?"))) return;
+    const next = buildPanierFromRacks(racks, catalogue, equipements);
     if (!next.length) { toast("Aucune carte dans la structure du projet", "warning"); return; }
     persist(next);
     toast(`${next.length} article(s) depuis la structure`, "success");

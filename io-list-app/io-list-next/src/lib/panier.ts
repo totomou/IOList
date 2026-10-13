@@ -1,5 +1,5 @@
 // Panier d'achat → export CSV au format PEPS (Clauger).
-import type { Carte, Rack, Slot, PanierItem, ProduitAssocie } from "./domain";
+import type { Carte, Rack, Slot, PanierItem, ProduitAssocie, Equipement } from "./domain";
 import { isMultiAssocie } from "./constants";
 
 /** Produit associé effectif d'une carte E/S : celui choisi (par référence) sinon le premier du catalogue. */
@@ -50,8 +50,9 @@ function addCarteAndAssocies(acc: Map<string, PanierItem>, card: Carte, qty: num
   }
 }
 
-/** Nomenclature : agrège les cartes utilisées dans les racks + leurs produits associés retenus (hors slots virtuels). */
-export function buildPanierFromRacks(racks: Rack[], catalogue: Carte[]): PanierItem[] {
+/** Nomenclature : agrège les cartes utilisées dans les racks + les équipements autonomes (IHM) + leurs
+ *  produits associés retenus (hors slots virtuels). */
+export function buildPanierFromRacks(racks: Rack[], catalogue: Carte[], equipements: Equipement[] = []): PanierItem[] {
   const acc = new Map<string, PanierItem>();
   for (const r of racks) {
     for (const s of r.slots) {
@@ -60,6 +61,12 @@ export function buildPanierFromRacks(racks: Rack[], catalogue: Carte[]): PanierI
       if (!c) continue;
       addCarteAndAssocies(acc, c, 1, selectedAssocies(c, s));
     }
+  }
+  // Équipements autonomes (IHM) : 1 exemplaire par équipement.
+  for (const eq of equipements) {
+    const c = catalogue.find((x) => x.id === eq.carte_id);
+    if (!c) continue;
+    addCarteAndAssocies(acc, c, 1, selectedAssocies(c));
   }
   return [...acc.values()].sort((a, b) => (a.reference || "").localeCompare(b.reference || ""));
 }

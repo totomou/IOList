@@ -9,7 +9,7 @@ import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import type { Carte, Rack } from "@/lib/domain";
-import { TYPE_LABELS_COURT, extractCardShort } from "@/lib/constants";
+import { TYPE_LABELS_COURT, TYPE_LABELS, extractCardShort } from "@/lib/constants";
 
 interface Props {
   open: boolean;
@@ -25,6 +25,7 @@ export default function AddCardDialog({ open, onClose, racks, catalogue, default
   const [carteId, setCarteId] = React.useState("");
   const [nombre, setNombre] = React.useState("1");
   const [familleFilter, setFamilleFilter] = React.useState("Toutes");
+  const [typeFilter, setTypeFilter] = React.useState("Tous");
 
   const rackSel = racks.find((r) => r.id === rackId) || racks[0];
   // L'automate de référence : le rack lui-même s'il est principal, sinon son automate parent.
@@ -43,10 +44,20 @@ export default function AddCardDialog({ open, onClose, racks, catalogue, default
     return Array.from(set).sort();
   }, [catalogue, marque, cpuFamille]);
 
+  // Types disponibles pour la marque/famille courante (hors CPU) → options du filtre Type.
+  const typesDispo = React.useMemo(() => {
+    const set = new Set<string>();
+    catalogue.forEach((c) => {
+      if (c.type !== "CPU" && (!marque || c.marque === marque) && (familleFilter === "Toutes" || c.famille === familleFilter) && c.type) set.add(c.type);
+    });
+    return Array.from(set).sort();
+  }, [catalogue, marque, familleFilter]);
+
   const compatibles = catalogue.filter((c) =>
     c.type !== "CPU" &&
     (!marque || c.marque === marque) &&
-    (familleFilter === "Toutes" || c.famille === familleFilter)
+    (familleFilter === "Toutes" || c.famille === familleFilter) &&
+    (typeFilter === "Tous" || c.type === typeFilter)
   );
 
   React.useEffect(() => {
@@ -63,10 +74,16 @@ export default function AddCardDialog({ open, onClose, racks, catalogue, default
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rackId, open]);
 
+  // Réinitialise le filtre Type (Tous) au changement d'armoire/famille ou à l'ouverture.
+  React.useEffect(() => {
+    setTypeFilter("Tous");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rackId, familleFilter, open]);
+
   React.useEffect(() => {
     setCarteId(compatibles[0]?.id || "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rackId, familleFilter, open]);
+  }, [rackId, familleFilter, typeFilter, open]);
 
   const add = () => {
     if (!rackId || !carteId) return;
@@ -90,6 +107,10 @@ export default function AddCardDialog({ open, onClose, racks, catalogue, default
             helperText={marque ? `Marque : ${marque}${cpuFamille ? ` — CPU en ${cpuFamille}` : ""}` : "Toutes marques"}>
             <MenuItem value="Toutes">Toutes les familles</MenuItem>
             {familles.map((f) => <MenuItem key={f} value={f}>{f}</MenuItem>)}
+          </TextField>
+          <TextField select label="Type de carte" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+            <MenuItem value="Tous">Tous les types</MenuItem>
+            {typesDispo.map((t) => <MenuItem key={t} value={t}>{TYPE_LABELS[t] || t}</MenuItem>)}
           </TextField>
           <TextField select label="Carte" value={carteId} onChange={(e) => setCarteId(e.target.value)}>
             {compatibles.length === 0 && <MenuItem value="">Aucune carte</MenuItem>}

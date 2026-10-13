@@ -24,6 +24,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
       reference: String(p.reference ?? ""),
       description: String(p.description ?? ""),
       quantite: parseInt(String(p.quantite)) || 1,
+      couleur: String(p.couleur ?? ""),
     }));
   }
   writeJson(FILE, { cartes });

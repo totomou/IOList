@@ -29,6 +29,7 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
   le **CPU** S7-1200 peut porter des produits associés.
   **Copier / coller** la liste des produits associés d'une carte à l'autre (presse-papiers persistant, doublons
   ignorés) depuis le dialogue.
+  **Couleur** par produit associé (transparent par défaut) : colore le **fond de la carte** dans l'arbre I/O PLC.
 - **Produits associés par carte posée (I/O PLC)** — le choix dépend du type :
   - **Carte E/S : embase unique** — sélecteur pour **remplacer** l'embase parmi celles du catalogue
     (mémorisé par slot, 1ʳᵉ embase par défaut).
@@ -62,7 +63,7 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - Arbre **automate → armoire principale → cartes**, extensions imbriquées, drag & drop des slots (corrigé).
 - **Multi‑automates** ; extensions rattachées à un automate (`automate_id`), (dé)rattachement.
 - Ajout d'automate avec **filtre par marque** du CPU ; champ **armoire principale** ; slots virtuels (E/S CPU).
-- Ajout de carte avec **sélecteur de famille** (permet ex. têtes de station **STB** sur un M340).
+- Ajout de carte avec **sélecteur de famille** et **sélecteur de type** (filtre la liste des cartes).
 - Détail carte : table des canaux, **adressage auto Siemens** (I0.0 / IW60 / offset +1000 extensions),
   colonne **Localisation**, colonnes Canal/Adresse compactées.
 - **Autosave** de la saisie des canaux (item/description/localisation) : enregistrement automatique après
@@ -72,6 +73,9 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
   Les adresses des signaux sont **recalculées** en conséquence.
 - **Rattachement rétroactif** : à toute modification de structure, les signaux non rattachés dont l'adresse
   correspond récupèrent automatiquement leur `rack/slot/voie/carte_id` (et les adresses stockées sont réalignées).
+  Le rattachement est **scopé au PLC du signal** : un signal ne peut plus être collé sur un autre automate
+  partageant la même adresse (correction d'un bug qui faisait « changer de PLC » certaines variables).
+- **Fond de carte coloré** dans l'arbre selon la couleur du produit associé actif (voir Catalogue).
 - **Taux d'occupation par carte** affiché dans l'arbre (utilisés/total + badge % coloré).
 - Champ **IP** (et **MAC**) par équipement (CPU / tête de station / switch).
 - Icône automate (puce) au lieu d'un ordinateur.
@@ -93,10 +97,12 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
   Boutons dans la barre I/O PLC et dans le Bilan de l'automate.
 
 ## Plan IP
-- Vue résumant les équipements réseau (CPU / tête de station / switch / IHM) avec **IP & MAC éditables**.
+- Vue résumant les équipements réseau (CPU / tête de station / switch / IHM) avec **IP, Masque, Passerelle & MAC
+  éditables** par interface.
 - **IHM autonomes** (indépendantes des automates) : ajout depuis le catalogue (type HMI) + nom ; une
   **interface IP par carte réseau** (nb_voies du catalogue). Enregistrées par projet (`equipements.json`).
-- **Export .xlsx** au format « IP Plan + Networks » (inclut les IHM).
+  Une IHM ajoutée est aussi **ajoutée au panier** (et incluse dans « depuis la structure »).
+- **Export .xlsx** au format « IP Plan + Networks » (colonnes IP / Mask / Gateway / Mac…, inclut les IHM).
 
 ## Génération de code
 - **Siemens TIA** : bloc **SCL** (DB IX/IW/QX/QW + fonctions **`Assign_*`**, réserves `Sp…`) et
@@ -111,7 +117,7 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 
 ## Panier
 - Onglet **🛒 Panier** : constitue une liste d'articles à commander, enregistrée **par projet**.
-- Ajout depuis le **catalogue** (autocomplétion) ou **depuis la structure** du projet (nomenclature des cartes utilisées).
+- Ajout depuis le **catalogue** (autocomplétion) ou **depuis la structure** du projet (cartes des racks **+ IHM**).
 - Prix unitaire / quantité éditables ; **export CSV au format PEPS** (Clauger) — `referenceClauger` = code article.
 
 ## Projets

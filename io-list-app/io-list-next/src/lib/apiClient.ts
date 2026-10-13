@@ -46,7 +46,7 @@ export const API = {
     jsend<Rack>(`/api/rack/${rackId}/slot`, "POST", data),
   deleteSlot: (rackId: string, n: number) =>
     jsend<Rack | { error: string }>(`/api/rack/${rackId}/slot/${n}`, "DELETE"),
-  updateSlot: (rackId: string, n: number, data: { ip?: string; mac?: string; produitAssocieRef?: string | null; produitsAssociesRefs?: string[] | null; carte_id?: string | null }) =>
+  updateSlot: (rackId: string, n: number, data: { ip?: string; mac?: string; masque?: string; passerelle?: string; produitAssocieRef?: string | null; produitsAssociesRefs?: string[] | null; carte_id?: string | null }) =>
     jsend<Rack | { error: string }>(`/api/rack/${rackId}/slot/${n}`, "PUT", data),
   moveSlot: (rackId: string, from: number, to: number) =>
     jsend<Rack | { error: string }>(`/api/rack/${rackId}/slot/${from}/move`, "PUT", { to }),

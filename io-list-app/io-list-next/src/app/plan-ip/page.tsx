@@ -20,6 +20,7 @@ import { API } from "@/lib/apiClient";
 import type { Carte, Rack, Equipement } from "@/lib/domain";
 import { isIpType, protocoleForMarque, TYPE_LABELS_COURT, extractCardShort } from "@/lib/constants";
 import { exportFilename } from "@/lib/projectName";
+import { mergeItems, expandCarteItems } from "@/lib/panier";
 import { useToast } from "@/components/common/ToastProvider";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 
@@ -27,7 +28,8 @@ interface Row {
   key: string; source: "rack" | "equip";
   rackId?: string; slotIndex?: number;
   equipId?: string; ifaceIdx?: number; ifaceCount?: number;
-  who: string; type: string; desc: string; reference: string; protocole: string; ip: string; mac: string;
+  who: string; type: string; desc: string; reference: string; protocole: string;
+  ip: string; mac: string; masque: string; passerelle: string;
 }
 
 const newId = () => "E" + Math.random().toString(36).slice(2, 9);
@@ -40,6 +42,8 @@ export default function PlanIpPage() {
   const [equipements, setEquipements] = React.useState<Equipement[]>([]);
   const [ipMap, setIpMap] = React.useState<Record<string, string>>({});
   const [macMap, setMacMap] = React.useState<Record<string, string>>({});
+  const [maskMap, setMaskMap] = React.useState<Record<string, string>>({});
+  const [gwMap, setGwMap] = React.useState<Record<string, string>>({});
   const [newHmi, setNewHmi] = React.useState<Carte | null>(null);
   const [newNom, setNewNom] = React.useState("");
 
@@ -64,7 +68,8 @@ export default function PlanIpPage() {
           key: `${rack.id}:${i}`, source: "rack", rackId: rack.id, slotIndex: i,
           who: rack.nom, type: c.type,
           desc: extractCardShort(c.description) || c.reference,
-          reference: c.reference, protocole: protocoleForMarque(c.marque), ip: slot.ip || "", mac: slot.mac || "",
+          reference: c.reference, protocole: protocoleForMarque(c.marque),
+          ip: slot.ip || "", mac: slot.mac || "", masque: slot.masque || "", passerelle: slot.passerelle || "",
         });
       });
     });
@@ -78,7 +83,8 @@ export default function PlanIpPage() {
           who: eq.nom || (c?.reference ?? "IHM"),
           type: c?.type || "HMI",
           desc: (c ? (extractCardShort(c.description) || c.reference) : eq.nom) + (n > 1 ? ` · réseau ${idx + 1}` : ""),
-          reference: c?.reference || "", protocole: protocoleForMarque(c?.marque), ip: iface.ip || "", mac: iface.mac || "",
+          reference: c?.reference || "", protocole: protocoleForMarque(c?.marque),
+          ip: iface.ip || "", mac: iface.mac || "", masque: iface.masque || "", passerelle: iface.passerelle || "",
         });
       });
     });
@@ -88,20 +94,24 @@ export default function PlanIpPage() {
   React.useEffect(() => {
     const ip: Record<string, string> = {};
     const mac: Record<string, string> = {};
-    rows.forEach((r) => { ip[r.key] = r.ip; mac[r.key] = r.mac; });
-    setIpMap(ip); setMacMap(mac);
+    const mask: Record<string, string> = {};
+    const gw: Record<string, string> = {};
+    rows.forEach((r) => { ip[r.key] = r.ip; mac[r.key] = r.mac; mask[r.key] = r.masque; gw[r.key] = r.passerelle; });
+    setIpMap(ip); setMacMap(mac); setMaskMap(mask); setGwMap(gw);
   }, [rows]);
 
   const saveRow = async (r: Row) => {
     const ip = ipMap[r.key] ?? "";
     const mac = macMap[r.key] ?? "";
-    if (ip === r.ip && mac === r.mac) return;
+    const masque = maskMap[r.key] ?? "";
+    const passerelle = gwMap[r.key] ?? "";
+    if (ip === r.ip && mac === r.mac && masque === r.masque && passerelle === r.passerelle) return;
     if (r.source === "rack") {
-      await API.updateSlot(r.rackId!, r.slotIndex!, { ip, mac });
+      await API.updateSlot(r.rackId!, r.slotIndex!, { ip, mac, masque, passerelle });
       loadRacks();
     } else {
       const next = equipements.map((eq) => eq.id === r.equipId
-        ? { ...eq, interfaces: eq.interfaces.map((f, i) => (i === r.ifaceIdx ? { ip, mac } : f)) }
+        ? { ...eq, interfaces: eq.interfaces.map((f, i) => (i === r.ifaceIdx ? { ip, mac, masque, passerelle } : f)) }
         : eq);
       setEquipements(next);
       await API.saveEquipements(next);
@@ -116,8 +126,11 @@ export default function PlanIpPage() {
     const next = [...equipements, eq];
     setEquipements(next);
     await API.saveEquipements(next);
+    // Ajoute aussi l'IHM au panier (1 exemplaire + ses produits associés).
+    const panier = await API.getPanier();
+    await API.savePanier(mergeItems(panier, expandCarteItems(newHmi)));
     setNewHmi(null); setNewNom("");
-    toast(`IHM ajoutée (${n} carte réseau${n > 1 ? "s" : ""})`, "success");
+    toast(`IHM ajoutée (${n} carte réseau${n > 1 ? "s" : ""}) + au panier`, "success");
   };
 
   const removeEquip = async (equipId: string, nom: string) => {
@@ -129,8 +142,8 @@ export default function PlanIpPage() {
   };
 
   const exportXlsx = async () => {
-    const ipPlan: string[][] = [["IP", "Mac", "Description", "Reference", "Serial Number", "Firmware", "Version", "Communication Protocol"]];
-    rows.forEach((r) => ipPlan.push([ipMap[r.key] ?? r.ip, macMap[r.key] ?? r.mac, `${r.who} - ${r.desc}`, r.reference, "", "", "", r.protocole]));
+    const ipPlan: string[][] = [["IP", "Mask", "Gateway", "Mac", "Description", "Reference", "Serial Number", "Firmware", "Version", "Communication Protocol"]];
+    rows.forEach((r) => ipPlan.push([ipMap[r.key] ?? r.ip, maskMap[r.key] ?? r.masque, gwMap[r.key] ?? r.passerelle, macMap[r.key] ?? r.mac, `${r.who} - ${r.desc}`, r.reference, "", "", "", r.protocole]));
     const networks: string[][] = [["Network", "Protocol", "Address Range", "Mask", "Gateway"]];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ipPlan), "IP Plan");
@@ -145,7 +158,7 @@ export default function PlanIpPage() {
   const filled = rows.filter((r) => (ipMap[r.key] ?? r.ip).trim()).length;
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
+    <Container maxWidth="xl" sx={{ py: 4 }}>
       <Typography variant="h1" gutterBottom>🌐 Plan IP</Typography>
 
       <Paper sx={{ p: 2, mb: 3 }}>
@@ -185,26 +198,28 @@ export default function PlanIpPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Automate / Équipement</TableCell>
-              <TableCell>Type</TableCell>
-              <TableCell>Description</TableCell>
-              <TableCell>Référence</TableCell>
-              <TableCell>Protocole</TableCell>
-              <TableCell sx={{ width: 160 }}>Adresse IP</TableCell>
-              <TableCell sx={{ width: 190 }}>Adresse MAC</TableCell>
+              <TableCell sx={{ width: 150 }}>Automate / Équipement</TableCell>
+              <TableCell sx={{ width: 90 }}>Type</TableCell>
+              <TableCell sx={{ width: 260 }}>Description</TableCell>
+              <TableCell sx={{ width: 150, whiteSpace: "nowrap" }}>Référence</TableCell>
+              <TableCell sx={{ width: 110 }}>Protocole</TableCell>
+              <TableCell sx={{ width: 130 }}>Adresse IP</TableCell>
+              <TableCell sx={{ width: 130 }}>Masque</TableCell>
+              <TableCell sx={{ width: 130 }}>Passerelle</TableCell>
+              <TableCell sx={{ width: 160 }}>Adresse MAC</TableCell>
               <TableCell sx={{ width: 48 }}></TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.length === 0 && (
-              <TableRow><TableCell colSpan={8} sx={{ color: "text.secondary", textAlign: "center", py: 3 }}>Aucune interface réseau — ajoutez un automate/switch dans I/O PLC, ou une IHM ci-dessus.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={10} sx={{ color: "text.secondary", textAlign: "center", py: 3 }}>Aucune interface réseau — ajoutez un automate/switch dans I/O PLC, ou une IHM ci-dessus.</TableCell></TableRow>
             )}
             {rows.map((r) => (
               <TableRow key={r.key} hover>
                 <TableCell>{r.who}</TableCell>
                 <TableCell>{TYPE_LABELS_COURT[r.type] || r.type}</TableCell>
                 <TableCell>{r.desc}</TableCell>
-                <TableCell sx={{ fontFamily: "monospace", fontSize: 12 }}>{r.reference}</TableCell>
+                <TableCell sx={{ fontFamily: "monospace", fontSize: 12, whiteSpace: "nowrap" }}>{r.reference}</TableCell>
                 <TableCell>{r.protocole}</TableCell>
                 <TableCell>
                   <TextField
@@ -212,7 +227,25 @@ export default function PlanIpPage() {
                     value={ipMap[r.key] ?? ""}
                     onChange={(e) => setIpMap((p) => ({ ...p, [r.key]: e.target.value }))}
                     onBlur={() => saveRow(r)}
-                    sx={{ minWidth: 130 }}
+                    sx={{ minWidth: 120 }}
+                  />
+                </TableCell>
+                <TableCell>
+                  <TextField
+                    size="small" variant="standard" placeholder="255.255.255.0"
+                    value={maskMap[r.key] ?? ""}
+                    onChange={(e) => setMaskMap((p) => ({ ...p, [r.key]: e.target.value }))}
+                    onBlur={() => saveRow(r)}
+                    sx={{ minWidth: 120 }}
+                  />
+                </TableCell>
+                <TableCell>
+                  <TextField
+                    size="small" variant="standard" placeholder="192.168.0.254"
+                    value={gwMap[r.key] ?? ""}
+                    onChange={(e) => setGwMap((p) => ({ ...p, [r.key]: e.target.value }))}
+                    onBlur={() => saveRow(r)}
+                    sx={{ minWidth: 120 }}
                   />
                 </TableCell>
                 <TableCell>
@@ -221,7 +254,7 @@ export default function PlanIpPage() {
                     value={macMap[r.key] ?? ""}
                     onChange={(e) => setMacMap((p) => ({ ...p, [r.key]: e.target.value }))}
                     onBlur={() => saveRow(r)}
-                    sx={{ minWidth: 170, "& input": { fontFamily: "monospace", fontSize: 12 } }}
+                    sx={{ minWidth: 160, "& input": { fontFamily: "monospace", fontSize: 12 } }}
                   />
                 </TableCell>
                 <TableCell>

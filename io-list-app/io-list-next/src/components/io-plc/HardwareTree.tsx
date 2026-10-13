@@ -12,6 +12,14 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import Tooltip from "@mui/material/Tooltip";
 import type { Carte, Rack, Slot, Signal } from "@/lib/domain";
 import { TYPE_LABELS_COURT, TYPE_COLORS, extractCpuShort, extractCardShort, virtuelLabel } from "@/lib/constants";
+import { selectedAssocies } from "@/lib/panier";
+
+/** Couleur de fond d'une carte = couleur du 1er produit associé actif qui en définit une (sinon aucune). */
+function cardBgColor(card: Carte | undefined, slot: Slot): string | undefined {
+  if (!card) return undefined;
+  const hit = selectedAssocies(card, slot).find((p) => p.couleur && p.couleur.trim());
+  return hit?.couleur;
+}
 
 interface Props {
   racks: Rack[];
@@ -94,6 +102,8 @@ export default function HardwareTree({
       const selected = selectedRack === rack.id && selectedSlot === i;
       const locked = slot.verrouille;
       const dtKey = `${rack.id}:${i}`;
+      const card = slot.virtuel ? undefined : catalogue.find((c) => c.id === slot.carte_id);
+      const bg = cardBgColor(card, slot);
       return (
         <Box
           key={i}
@@ -106,8 +116,8 @@ export default function HardwareTree({
           sx={{
             display: "flex", alignItems: "center", gap: 0.75, px: 1, py: 0.5, cursor: "pointer", borderRadius: 1,
             borderTop: "2px solid", borderTopColor: dropTarget === dtKey ? "primary.main" : "transparent",
-            bgcolor: selected ? "action.selected" : "transparent",
-            "&:hover": { bgcolor: selected ? "action.selected" : "action.hover" },
+            bgcolor: selected ? "action.selected" : (bg || "transparent"),
+            "&:hover": { bgcolor: selected ? "action.selected" : (bg || "action.hover") },
           }}
         >
           {locked
