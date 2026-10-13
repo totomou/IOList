@@ -191,7 +191,7 @@ export default function IoPlcPage() {
             selectedRack={selectedRack} selectedSlot={selectedSlot}
             selectedAutomate={selectedAutomate} selectedExtension={selectedExtension}
             onSelectAutomate={selectAutomate} onSelectExtension={selectExtension}
-            onSelectSlot={selectSlot} onMoveSlot={moveSlot}
+            onSelectSlot={selectSlot} onMoveSlot={moveSlot} onCopyCard={copyCard}
           />
         </Box>
       </Paper>

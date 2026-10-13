@@ -75,7 +75,8 @@ Récapitulatif des fonctionnalités construites (application Next.js + MUI, ré�
 - **Taux d'occupation par carte** affiché dans l'arbre (utilisés/total + badge % coloré).
 - Champ **IP** (et **MAC**) par équipement (CPU / tête de station / switch).
 - Icône automate (puce) au lieu d'un ordinateur.
-- **Copier‑coller de cartes (multi)** : bouton « 📋 Copier » dans le détail d'une carte **empile** la carte
+- **Copier‑coller de cartes (multi)** : icône **copier directement sur chaque carte de l'arborescence**
+  (ou bouton « 📋 Copier » dans le détail) **empile** la carte
   dans un presse‑papiers (plusieurs cartes différentes, puces supprimables). Le bandeau « 📥 Coller (N cartes) »
   dans la barre Structure Hardware ajoute **tout l'ensemble** dans l'armoire sélectionnée, avec un facteur
   « × (répéter) » — moyen rapide d'ajouter une ou plusieurs cartes.

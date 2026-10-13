@@ -8,6 +8,8 @@ import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import LockIcon from "@mui/icons-material/Lock";
 import MemoryIcon from "@mui/icons-material/Memory";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import Tooltip from "@mui/material/Tooltip";
 import type { Carte, Rack, Slot, Signal } from "@/lib/domain";
 import { TYPE_LABELS_COURT, TYPE_COLORS, extractCpuShort, extractCardShort, virtuelLabel } from "@/lib/constants";
 
@@ -23,6 +25,7 @@ interface Props {
   onSelectExtension: (rackId: string) => void;
   onSelectSlot: (rackId: string, slot: number) => void;
   onMoveSlot: (rackId: string, from: number, to: number) => void;
+  onCopyCard?: (carteId: string) => void;
 }
 
 function Badge({ type }: { type: string }) {
@@ -55,7 +58,7 @@ function occColor(pct: number): string {
 
 export default function HardwareTree({
   racks, catalogue, signaux, selectedRack, selectedSlot, selectedAutomate, selectedExtension,
-  onSelectAutomate, onSelectExtension, onSelectSlot, onMoveSlot,
+  onSelectAutomate, onSelectExtension, onSelectSlot, onMoveSlot, onCopyCard,
 }: Props) {
   const [collapsed, setCollapsed] = React.useState<Record<string, boolean>>({});
   const dragSource = React.useRef<{ rackId: string; from: number } | null>(null);
@@ -112,6 +115,17 @@ export default function HardwareTree({
             : <DragIndicatorIcon sx={{ fontSize: 16, color: "text.disabled", cursor: "grab" }} />}
           <Badge type={tc} />
           <Typography sx={{ fontSize: 13, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Typography>
+          {!slot.virtuel && slot.carte_id && onCopyCard && (
+            <Tooltip title="Copier cette carte">
+              <IconButton
+                size="small"
+                onClick={(e) => { e.stopPropagation(); onCopyCard(slot.carte_id as string); }}
+                sx={{ p: 0.25, opacity: 0.45, "&:hover": { opacity: 1 } }}
+              >
+                <ContentCopyIcon sx={{ fontSize: 14 }} />
+              </IconButton>
+            </Tooltip>
+          )}
           {pct === null ? (
             <Typography sx={{ fontSize: 11, color: "text.secondary" }}>{nbCh}ch</Typography>
           ) : (
