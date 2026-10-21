@@ -28,7 +28,8 @@ export default function UpdateChecker() {
     setErr("");
     try {
       const r = await API.checkUpdate();
-      if (!r.ok) setErr(r.error || "Vérification impossible.");
+      // "Pas un dépôt git" n'est pas une erreur : on l'affiche comme une info (res.notGit), pas en rouge.
+      if (!r.ok && !r.notGit) setErr(r.error || "Vérification impossible.");
       setRes(r);
     } catch {
       setErr("Impossible de contacter le serveur local.");
@@ -53,6 +54,17 @@ export default function UpdateChecker() {
       </Stack>
 
       {err && <Alert severity="error" sx={{ mt: 2 }}>{err}</Alert>}
+
+      {res?.notGit && (
+        <Alert severity="info" sx={{ mt: 2 }}>
+          {res.error}
+          <Box sx={{ mt: 1 }}>
+            Pour bénéficier de la vérification automatique et des mises à jour en un clic, installe l&apos;application
+            via <code>git clone</code> du dépôt (plutôt qu&apos;une copie/ZIP). Sinon, demande la dernière version au
+            responsable de l&apos;outil.
+          </Box>
+        </Alert>
+      )}
 
       {res?.ok && (
         <Box sx={{ mt: 2 }}>

@@ -24,6 +24,22 @@ async function git(args: string[], timeout = 15000): Promise<string> {
  * Renvoie l'état (à jour / N commits de retard), le commit courant et le dernier commit distant.
  */
 export async function GET() {
+  // Pré-vérification : l'app est-elle bien un dépôt Git ? (installations par copie/ZIP : non)
+  try {
+    await git(["rev-parse", "--is-inside-work-tree"]);
+  } catch (e) {
+    const msg = (e as Error).message || "";
+    const gitAbsent = /ENOENT|not recognized|introuvable|command not found/i.test(msg);
+    return NextResponse.json({
+      ok: false,
+      notGit: true,
+      reason: gitAbsent ? "git-absent" : "pas-de-depot",
+      error: gitAbsent
+        ? "Git n'est pas installé sur ce poste."
+        : "Cette installation n'est pas un dépôt Git (copie / ZIP) : la vérification automatique n'est pas possible.",
+    });
+  }
+
   try {
     const branch = await git(["rev-parse", "--abbrev-ref", "HEAD"]);
 

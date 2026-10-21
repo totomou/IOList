@@ -76,7 +76,8 @@ export const API = {
 
   // Mises à jour (comparaison dépôt local ↔ GitHub)
   checkUpdate: () => jget<{
-    ok: boolean; error?: string; branch: string; fetched: boolean; fetchError: string; hasRemote: boolean;
+    ok: boolean; error?: string; notGit?: boolean; reason?: string;
+    branch: string; fetched: boolean; fetchError: string; hasRemote: boolean;
     local: string; remote: string; behind: number; ahead: number; upToDate: boolean;
     localMsg: string; localDate: string; latestMsg: string; latestDate: string;
   }>("/api/update"),
